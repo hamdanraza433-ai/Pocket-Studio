@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,18 +43,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.mediaflow.downloader.data.model.DownloadItem
 import com.mediaflow.downloader.data.model.DownloadStatus
 import com.mediaflow.downloader.data.model.MediaType
+import com.mediaflow.downloader.data.model.Platform
 import com.mediaflow.downloader.downloader.DownloadProgress
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MediaFrameDark
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.util.FormatUtils
 
+/**
+ * CapCut-style download card: big thumbnail with progress ring, bold title,
+ * cyan progress bar, and a primary circular action. Secondary actions sit
+ * on their own row so every icon button keeps a >=48dp touch target.
+ * All callbacks/status logic are unchanged from the previous card.
+ */
 @Composable
 fun DownloadItemCard(
     item: DownloadItem,
@@ -74,203 +83,222 @@ fun DownloadItemCard(
     val totalBytes = if (isActivelyDownloading) liveProgress.totalBytes else item.totalBytes
     val speed = if (isActivelyDownloading) liveProgress.speedBytesPerSec else item.speedBytesPerSec
     val effectiveStatus = if (isActivelyDownloading) DownloadStatus.DOWNLOADING else item.status
+    val isActive = effectiveStatus == DownloadStatus.DOWNLOADING ||
+        effectiveStatus == DownloadStatus.PAUSED
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(DesignTokens.radiusMd)
+            .clip(DesignTokens.radiusLg)
             .let {
                 if (item.status == DownloadStatus.COMPLETED && !item.localUri.isNullOrBlank()) {
                     it.clickable(onClick = onOpenClick)
                 } else it
             },
-        shape = DesignTokens.radiusMd,
+        shape = DesignTokens.radiusLg,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            // Thumbnail
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(DesignTokens.radiusSm)
-                    .background(MediaFrameDark)
-                    .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm),
-                contentAlignment = Alignment.Center
-            ) {
-                if (!item.thumbnailUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = item.thumbnailUrl,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = when (item.fileType) {
-                            MediaType.VIDEO -> Icons.Default.Videocam
-                            MediaType.AUDIO -> Icons.Default.Audiotrack
-                            MediaType.IMAGE -> Icons.Default.Image
-                        },
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Middle metadata + progress bar
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title.ifBlank { item.fileName },
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(3.dp))
-
-                val statusText = when (effectiveStatus) {
-                    DownloadStatus.DOWNLOADING -> {
-                        val sizePart = "${FormatUtils.formatFileSize(downloadedBytes)} / ${FormatUtils.formatFileSize(totalBytes)}"
-                        val speedPart = if (speed > 0) " · ${FormatUtils.formatSpeed(speed)}" else ""
-                        "$sizePart$speedPart"
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Thumbnail with progress ring while active
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(DesignTokens.radiusMd)
+                        .background(MediaFrameDark)
+                        .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusMd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (!item.thumbnailUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = item.thumbnailUrl,
+                            contentDescription = item.title.ifBlank { item.fileName },
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = when (item.fileType) {
+                                MediaType.VIDEO -> Icons.Default.Videocam
+                                MediaType.AUDIO -> Icons.Default.Audiotrack
+                                MediaType.IMAGE -> Icons.Default.Image
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
-                    DownloadStatus.PAUSED -> "Paused · ${FormatUtils.formatFileSize(downloadedBytes)} / ${FormatUtils.formatFileSize(totalBytes)}"
-                    DownloadStatus.QUEUED -> "Waiting in queue..."
-                    DownloadStatus.COMPLETED -> {
-                        val sizeStr = if (item.totalBytes > 0L) FormatUtils.formatFileSize(item.totalBytes) else item.quality
-                        "$sizeStr · ${item.platform.displayName}"
+                    if (isActive) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.55f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                progress = { currentProgress.coerceIn(0f, 1f) },
+                                modifier = Modifier.size(42.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = Color.White.copy(alpha = 0.25f),
+                                strokeWidth = 4.dp
+                            )
+                            Text(
+                                text = "${(currentProgress * 100).toInt()}%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
                     }
-                    DownloadStatus.FAILED -> "Transfer failed · Tap retry"
-                    DownloadStatus.CANCELLED -> "Cancelled"
                 }
 
-                Text(
-                    text = statusText,
-                    style = TabularTelemetryStyle.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = if (effectiveStatus == DownloadStatus.FAILED) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Spacer(modifier = Modifier.width(12.dp))
 
-                if (effectiveStatus == DownloadStatus.DOWNLOADING || effectiveStatus == DownloadStatus.PAUSED) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.title.ifBlank { item.fileName },
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Spacer(modifier = Modifier.height(3.dp))
+
+                    val statusText = when (effectiveStatus) {
+                        DownloadStatus.DOWNLOADING -> {
+                            val sizePart = "${FormatUtils.formatFileSize(downloadedBytes)} / ${FormatUtils.formatFileSize(totalBytes)}"
+                            val speedPart = if (speed > 0) " · ${FormatUtils.formatSpeed(speed)}" else ""
+                            "$sizePart$speedPart"
+                        }
+                        DownloadStatus.PAUSED -> "Paused · ${FormatUtils.formatFileSize(downloadedBytes)} / ${FormatUtils.formatFileSize(totalBytes)}"
+                        DownloadStatus.QUEUED -> "Waiting in queue..."
+                        DownloadStatus.COMPLETED -> {
+                            val sizeStr = if (item.totalBytes > 0L) FormatUtils.formatFileSize(item.totalBytes) else item.quality
+                            "$sizeStr · ${item.platform.displayName}"
+                        }
+                        DownloadStatus.FAILED -> "Transfer failed · Tap retry"
+                        DownloadStatus.CANCELLED -> "Cancelled"
+                    }
+
+                    Text(
+                        text = statusText,
+                        style = TabularTelemetryStyle.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = if (effectiveStatus == DownloadStatus.FAILED) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (isActive) {
+                        Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
                             progress = { currentProgress.coerceIn(0f, 1f) },
                             modifier = Modifier
-                                .weight(1f)
-                                .height(5.dp)
+                                .fillMaxWidth()
+                                .height(6.dp)
                                 .clip(DesignTokens.radiusPill),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         )
-                        Text(
-                            text = "${(currentProgress * 100).toInt()}%",
-                            style = TabularTelemetryStyle.copy(
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
-            // Right compact action icons
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+                // Primary action (48dp touch target)
                 when (effectiveStatus) {
                     DownloadStatus.DOWNLOADING -> {
                         if (onPauseClick != null) {
-                            CircularActionIcon(
-                                icon = Icons.Default.Pause,
-                                contentDescription = "Pause",
-                                onClick = onPauseClick
-                            )
-                        }
-                        IconButton(onClick = onCancelClick, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            CircularActionIcon(Icons.Default.Pause, "Pause", onClick = onPauseClick)
                         }
                     }
                     DownloadStatus.PAUSED -> {
                         if (onResumeClick != null) {
-                            CircularActionIcon(
-                                icon = Icons.Default.PlayArrow,
-                                contentDescription = "Resume",
-                                filled = true,
-                                onClick = onResumeClick
-                            )
-                        }
-                        IconButton(onClick = onCancelClick, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            CircularActionIcon(Icons.Default.PlayArrow, "Resume", filled = true, onClick = onResumeClick)
                         }
                     }
                     DownloadStatus.QUEUED -> {
-                        CircularActionIcon(
-                            icon = Icons.Default.Close,
-                            contentDescription = "Cancel",
-                            onClick = onCancelClick
-                        )
+                        CircularActionIcon(Icons.Default.Close, "Cancel", onClick = onCancelClick)
                     }
                     DownloadStatus.COMPLETED -> {
                         if (!item.localUri.isNullOrBlank()) {
-                            CircularActionIcon(
-                                icon = Icons.Default.PlayArrow,
-                                contentDescription = "Open",
-                                filled = true,
-                                onClick = onOpenClick
-                            )
-                            IconButton(onClick = onShareClick, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Share, contentDescription = "Share", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
-                            }
-                            if (onOpenFolderClick != null) {
-                                IconButton(onClick = onOpenFolderClick, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Default.FolderOpen, contentDescription = "Folder", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
-                                }
-                            }
+                            CircularActionIcon(Icons.Default.PlayArrow, "Open", filled = true, onClick = onOpenClick)
                         } else {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                        }
-                        IconButton(onClick = onDeleteClick, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = "Completed",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
                     }
                     DownloadStatus.FAILED, DownloadStatus.CANCELLED -> {
                         if (onRetryClick != null) {
-                            CircularActionIcon(
-                                icon = Icons.Default.Refresh,
-                                contentDescription = "Retry",
-                                filled = true,
-                                onClick = onRetryClick
-                            )
+                            CircularActionIcon(Icons.Default.Refresh, "Retry", filled = true, onClick = onRetryClick)
                         } else {
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Default.ErrorOutline,
+                                contentDescription = "Failed",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
-                        IconButton(onClick = onDeleteClick, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+
+            // Secondary actions row (each >=48dp)
+            val hasSecondary = when (effectiveStatus) {
+                DownloadStatus.DOWNLOADING, DownloadStatus.PAUSED -> true // cancel
+                DownloadStatus.COMPLETED -> true // share / folder / delete
+                DownloadStatus.FAILED, DownloadStatus.CANCELLED -> true // delete
+                DownloadStatus.QUEUED -> false
+            }
+            if (hasSecondary) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    when (effectiveStatus) {
+                        DownloadStatus.DOWNLOADING, DownloadStatus.PAUSED -> {
+                            IconButton(onClick = onCancelClick, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            }
                         }
+                        DownloadStatus.COMPLETED -> {
+                            if (!item.localUri.isNullOrBlank()) {
+                                IconButton(onClick = onShareClick, modifier = Modifier.size(48.dp)) {
+                                    Icon(Icons.Default.Share, contentDescription = "Share", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                }
+                                if (onOpenFolderClick != null) {
+                                    IconButton(onClick = onOpenFolderClick, modifier = Modifier.size(48.dp)) {
+                                        Icon(Icons.Default.FolderOpen, contentDescription = "Open folder", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                            }
+                            IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f), modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        DownloadStatus.FAILED, DownloadStatus.CANCELLED -> {
+                            IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f), modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        DownloadStatus.QUEUED -> {}
                     }
                 }
             }
@@ -285,24 +313,68 @@ private fun CircularActionIcon(
     filled: Boolean = false,
     onClick: () -> Unit
 ) {
+    // 48dp touch target around a 40dp visual circle.
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-            .border(
-                DesignTokens.hairline,
-                if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                CircleShape
-            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(17.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                .border(
+                    DesignTokens.hairline,
+                    if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun DownloadItemCardPreview() {
+    MaterialTheme {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            DownloadItemCard(
+                item = DownloadItem(
+                    id = 1, originalUrl = "https://example.com/v", title = "Downloading Sample",
+                    thumbnailUrl = null, platform = Platform.YOUTUBE, fileName = "sample.mp4",
+                    fileType = MediaType.VIDEO, quality = "1080p", localUri = null,
+                    status = DownloadStatus.DOWNLOADING, totalBytes = 20_000_000L,
+                    downloadedBytes = 9_000_000L
+                ),
+                liveProgress = null,
+                onOpenClick = {}, onShareClick = {}, onDeleteClick = {}, onCancelClick = {},
+                onPauseClick = {}
+            )
+            DownloadItemCard(
+                item = DownloadItem(
+                    id = 2, originalUrl = "https://example.com/v", title = "Completed Sample",
+                    thumbnailUrl = null, platform = Platform.TIKTOK, fileName = "done.mp4",
+                    fileType = MediaType.VIDEO, quality = "720p", localUri = "content://done",
+                    status = DownloadStatus.COMPLETED, totalBytes = 8_000_000L,
+                    downloadedBytes = 8_000_000L
+                ),
+                liveProgress = null,
+                onOpenClick = {}, onShareClick = {}, onDeleteClick = {}, onCancelClick = {},
+                onOpenFolderClick = {}
+            )
+        }
     }
 }
