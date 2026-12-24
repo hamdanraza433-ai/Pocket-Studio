@@ -336,8 +336,10 @@ fun SettingsScreen(
             ) {
                 OutlinedButton(
                     onClick = { folderPickerLauncher.launch(null) },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
+                    shape = DesignTokens.radiusSm,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(DesignTokens.compactControlHeight)
                 ) {
                     Icon(imageVector = Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -554,8 +556,10 @@ fun SettingsScreen(
                     }
                     context.startActivity(intent)
                 },
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                shape = DesignTokens.radiusSm,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(DesignTokens.compactControlHeight)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -713,6 +717,8 @@ fun SettingsScreen(
         val counts = listOf("1 Download", "2 Downloads", "3 Downloads", "4 Downloads", "5 Downloads")
         AlertDialog(
             onDismissRequest = { showConcurrentDialog = false },
+            shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Max Concurrent Downloads", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
@@ -761,6 +767,8 @@ fun SettingsScreen(
     if (showLicensesDialog) {
         AlertDialog(
             onDismissRequest = { showLicensesDialog = false },
+            shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Open Source Licenses", fontWeight = FontWeight.Bold) },
             text = {
                 Column(
@@ -790,6 +798,8 @@ fun SettingsScreen(
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
+            shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Privacy Policy", fontWeight = FontWeight.Bold) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -814,6 +824,8 @@ fun SettingsScreen(
     if (showTermsDialog) {
         AlertDialog(
             onDismissRequest = { showTermsDialog = false },
+            shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Terms of Service", fontWeight = FontWeight.Bold) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -857,7 +869,7 @@ private fun SettingsGroup(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.spaceMd)) {
                 content()
             }
         }
@@ -867,8 +879,9 @@ private fun SettingsGroup(
 @Composable
 private fun SettingsDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(vertical = 10.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        modifier = Modifier.padding(vertical = DesignTokens.spaceSm),
+        thickness = DesignTokens.hairline,
+        color = MaterialTheme.colorScheme.outlineVariant
     )
 }
 
@@ -1009,6 +1022,8 @@ private fun SelectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesignTokens.radiusMd,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(text = title, fontWeight = FontWeight.Bold) },
         text = {
             Column {

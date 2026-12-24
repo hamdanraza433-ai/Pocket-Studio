@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,8 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -74,7 +70,10 @@ import com.mediaflow.downloader.data.model.MediaType
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.audio.AudioToolsScreen
+import com.mediaflow.downloader.ui.components.CheckerboardBackdrop
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
+import com.mediaflow.downloader.ui.components.StudioSwitchRow
 import com.mediaflow.downloader.ui.components.StudioTabItem
 import com.mediaflow.downloader.ui.components.StudioTabStrip
 import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
@@ -240,21 +239,7 @@ private fun StickerStudioWorkspace(
                     .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cell = 14.dp.toPx()
-                    val cols = (size.width / cell).toInt() + 1
-                    val rows = (size.height / cell).toInt() + 1
-                    for (r in 0..rows) {
-                        for (c in 0..cols) {
-                            val isAlt = (r + c) % 2 == 0
-                            drawRect(
-                                color = if (isAlt) Color(0xFFEAE7DF) else Color(0xFFF7F5F0),
-                                topLeft = Offset(c * cell, r * cell),
-                                size = Size(cell, cell)
-                            )
-                        }
-                    }
-                }
+                CheckerboardBackdrop(modifier = Modifier.fillMaxSize())
 
                 if (conversionState is ConversionState.Success) {
                     val success = conversionState as ConversionState.Success
@@ -398,9 +383,9 @@ private fun StickerStudioWorkspace(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -460,29 +445,13 @@ private fun StickerStudioWorkspace(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("FRAME RATE", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(10, 15, 20).forEach { fps ->
-                            val isSelected = selectedFps == fps
-                            Surface(
-                                shape = DesignTokens.radiusXs,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
-                                border = BorderStroke(
-                                    DesignTokens.hairline,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                                ),
-                                modifier = Modifier
-                                    .clip(DesignTokens.radiusXs)
-                                    .clickable { viewModel.onAnimFpsChanged(fps) }
-                            ) {
-                                Text(
-                                    text = "${fps}fps",
-                                    style = TabularTelemetryStyle.copy(
-                                        fontSize = 11.sp,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                )
-                            }
+                            StudioSelectableChip(
+                                label = "${fps}fps",
+                                selected = selectedFps == fps,
+                                onClick = { viewModel.onAnimFpsChanged(fps) }
+                            )
                         }
                     }
                 }
@@ -490,29 +459,13 @@ private fun StickerStudioWorkspace(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("PLAYBACK SPEED", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0.75f, 1.0f, 1.5f).forEach { spd ->
-                            val isSelected = selectedSpeed == spd
-                            Surface(
-                                shape = DesignTokens.radiusXs,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
-                                border = BorderStroke(
-                                    DesignTokens.hairline,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                                ),
-                                modifier = Modifier
-                                    .clip(DesignTokens.radiusXs)
-                                    .clickable { viewModel.onAnimSpeedChanged(spd) }
-                            ) {
-                                Text(
-                                    text = "${spd}x",
-                                    style = TabularTelemetryStyle.copy(
-                                        fontSize = 11.sp,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                )
-                            }
+                            StudioSelectableChip(
+                                label = "${spd}x",
+                                selected = selectedSpeed == spd,
+                                onClick = { viewModel.onAnimSpeedChanged(spd) }
+                            )
                         }
                     }
                 }
@@ -522,23 +475,12 @@ private fun StickerStudioWorkspace(
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Center-Crop Square Fill (512×512)", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = if (cropToSquare) "Crops clip to fill the full 512×512 square" else "Letterboxed with transparent margins",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                    }
-                    Switch(
-                        checked = cropToSquare,
-                        onCheckedChange = { viewModel.onCropToSquareToggled(it) }
-                    )
-                }
+                StudioSwitchRow(
+                    title = "Center-Crop Square Fill (512×512)",
+                    subtitle = if (cropToSquare) "Crops clip to fill the full 512×512 square" else "Letterboxed with transparent margins",
+                    checked = cropToSquare,
+                    onCheckedChange = { viewModel.onCropToSquareToggled(it) }
+                )
             }
         }
 

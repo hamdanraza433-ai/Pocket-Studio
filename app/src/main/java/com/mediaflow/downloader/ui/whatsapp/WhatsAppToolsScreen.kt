@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -42,20 +43,13 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,6 +72,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.WhatsAppBrandGreen
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
+import com.mediaflow.downloader.ui.components.StudioSwitchRow
+import com.mediaflow.downloader.ui.components.StudioTabItem
+import com.mediaflow.downloader.ui.components.StudioTabStrip
+import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
+import com.mediaflow.downloader.ui.components.WorkstationPanel
 import com.mediaflow.downloader.util.MediaStoreUtils
 import com.mediaflow.downloader.util.whatsapp.*
 import kotlin.random.Random
@@ -146,32 +148,29 @@ fun WhatsAppToolsScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 WhatsAppMode.entries.forEach { mode ->
-                    FilterChip(
+                    StudioSelectableChip(
+                        label = mode.title,
                         selected = state.mode == mode,
                         onClick = { viewModel.switchMode(mode) },
-                        label = { Text(mode.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        accentColor = WhatsAppBrandGreen
                     )
                 }
             }
-            IconButton(onClick = {
-                viewModel.resetCurrentModePreset()
-                Toast.makeText(context, "Reset ${state.mode.title} preset", Toast.LENGTH_SHORT).show()
-            }) {
-                Icon(Icons.Default.Refresh, contentDescription = "Reset Preset")
+            IconButton(
+                onClick = {
+                    viewModel.resetCurrentModePreset()
+                    Toast.makeText(context, "Reset ${state.mode.title} preset", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.size(DesignTokens.iconButtonSize)
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Reset Preset", modifier = Modifier.size(18.dp))
             }
         }
 
         // 2. Live Preview + Export Controls Panel
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
+        WorkstationPanel(contentPadding = DesignTokens.spaceMd) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -183,8 +182,8 @@ fun WhatsAppToolsScreen(
                         text = "Live ${state.mode.title} Preview",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
-                    TextButton(onClick = { showFullPreview = true }) {
-                        Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(16.dp))
+                    TextButton(onClick = { showFullPreview = true }, modifier = Modifier.height(DesignTokens.compactControlHeight)) {
+                        Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Full View", fontSize = 12.sp)
                     }
@@ -196,27 +195,28 @@ fun WhatsAppToolsScreen(
                     onPreviewClick = { showFullPreview = true }
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ExportImageFormat.entries.forEach { fmt ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = fmt.name,
                             selected = state.exportFormat == fmt,
                             onClick = { viewModel.setExportFormat(fmt) },
-                            label = { Text(fmt.name, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                            accentColor = WhatsAppBrandGreen
                         )
                     }
 
                     Button(
                         onClick = { viewModel.exportMockup(state.exportFormat) },
                         enabled = exportState !is WhatsAppExportState.Exporting,
-                        shape = RoundedCornerShape(6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00A884)),
-                        modifier = Modifier.weight(1f)
+                        shape = DesignTokens.radiusSm,
+                        colors = ButtonDefaults.buttonColors(containerColor = WhatsAppBrandGreen),
+                        modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)
                     ) {
                         if (exportState is WhatsAppExportState.Exporting) {
                             CircularProgressIndicator(
@@ -227,57 +227,56 @@ fun WhatsAppToolsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Rendering...", fontSize = 13.sp)
                         } else {
-                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
 
                 when (val es = exportState) {
                     is WhatsAppExportState.Success -> {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f))
+                        Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(DesignTokens.radiusSm)
+                                .border(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), DesignTokens.radiusSm)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+                                .padding(DesignTokens.spaceSm)
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(es.details, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(es.details, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { MediaStoreUtils.openMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType) },
+                                    shape = DesignTokens.radiusSm,
+                                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("View", fontSize = 12.sp)
                                 }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(
-                                        onClick = { MediaStoreUtils.openMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType) },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("View", fontSize = 12.sp)
-                                    }
-                                    OutlinedButton(
-                                        onClick = { MediaStoreUtils.shareMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType, "Share WhatsApp Mockup") },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Share", fontSize = 12.sp)
-                                    }
+                                OutlinedButton(
+                                    onClick = { MediaStoreUtils.shareMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType, "Share WhatsApp Mockup") },
+                                    shape = DesignTokens.radiusSm,
+                                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Share", fontSize = 12.sp)
                                 }
                             }
                         }
                     }
 
                     is WhatsAppExportState.Error -> {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(es.message, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                        }
+                        Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                        WorkstationErrorBanner(title = "Export failed", message = es.message)
                     }
 
                     else -> Unit
@@ -292,15 +291,11 @@ fun WhatsAppToolsScreen(
             listOf(if (state.mode == WhatsAppMode.CHANNEL) "Posts" else "Messages", "Header", "Wallpaper", "System Bar")
         }
 
-        TabRow(selectedTabIndex = editorTab) {
-            tabTitles.forEachIndexed { idx, title ->
-                Tab(
-                    selected = editorTab == idx,
-                    onClick = { editorTab = idx },
-                    text = { Text(title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                )
-            }
-        }
+        StudioTabStrip(
+            items = tabTitles.mapIndexed { idx, title -> StudioTabItem(idx, title) },
+            selectedId = editorTab,
+            onSelect = { editorTab = it }
+        )
 
         // 4. Tab Panel Contents
         when (editorTab) {
@@ -450,15 +445,9 @@ private fun MessagesEditorSection(
         }
 
         state.messages.forEachIndexed { idx, msg ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            ) {
+            WorkstationPanel(contentPadding = DesignTokens.spaceSm) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -468,9 +457,9 @@ private fun MessagesEditorSection(
                             } else {
                                 append("Post")
                             }
-                            append(" • ${msg.contentType.title} • ${msg.timestamp}")
-                            if (msg.isPinned) append(" • Pinned")
-                            if (msg.isEdited) append(" • Edited")
+                            append(" · ${msg.contentType.title} · ${msg.timestamp}")
+                            if (msg.isPinned) append(" · Pinned")
+                            if (msg.isEdited) append(" · Edited")
                         }
                         Text(badge, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(2.dp))
@@ -483,17 +472,17 @@ private fun MessagesEditorSection(
                         Text(summary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
 
-                    IconButton(onClick = { onMoveUp(idx) }, enabled = idx > 0) {
-                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up", modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onMoveUp(idx) }, enabled = idx > 0, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up", modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { onMoveDown(idx) }, enabled = idx < state.messages.lastIndex) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down", modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onMoveDown(idx) }, enabled = idx < state.messages.lastIndex, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down", modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { onEdit(msg) }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onEdit(msg) }, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { onDelete(msg.id) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onDelete(msg.id) }, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(17.dp))
                     }
                 }
             }
@@ -548,23 +537,18 @@ private fun HeaderAndGroupEditorSection(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Verified Channel Badge", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Switch(
-                    checked = state.header.isVerifiedChannel,
-                    onCheckedChange = { checked -> viewModel.updateHeader { it.copy(isVerifiedChannel = checked) } }
-                )
-            }
+            StudioSwitchRow(
+                title = "Verified Channel Badge",
+                checked = state.header.isVerifiedChannel,
+                onCheckedChange = { checked -> viewModel.updateHeader { it.copy(isVerifiedChannel = checked) } }
+            )
         } else {
             OutlinedTextField(
                 value = state.header.subtitle,
                 onValueChange = { v -> viewModel.updateHeader { it.copy(subtitle = v) } },
                 label = { Text(if (state.mode == WhatsAppMode.GROUP_CHAT) "Subtitle / Member List" else "Subtitle / Last Seen") },
                 singleLine = true,
+                shape = DesignTokens.radiusSm,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -573,47 +557,29 @@ private fun HeaderAndGroupEditorSection(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 listOf("online", "typing...", "recording audio...", "last seen today at 2:15 PM").forEach { preset ->
-                    FilterChip(
+                    StudioSelectableChip(
+                        label = preset,
                         selected = state.header.subtitle == preset,
-                        onClick = { viewModel.updateHeader { it.copy(subtitle = preset) } },
-                        label = { Text(preset, fontSize = 11.sp) }
+                        onClick = { viewModel.updateHeader { it.copy(subtitle = preset) } }
                     )
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Show Video Call Icon", fontSize = 13.sp)
-                Switch(
-                    checked = state.header.showVideoCall,
-                    onCheckedChange = { c -> viewModel.updateHeader { it.copy(showVideoCall = c) } }
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Show Voice Call Icon", fontSize = 13.sp)
-                Switch(
-                    checked = state.header.showVoiceCall,
-                    onCheckedChange = { c -> viewModel.updateHeader { it.copy(showVoiceCall = c) } }
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Classic Green Header", fontSize = 13.sp)
-                Switch(
-                    checked = state.header.useClassicTealHeader,
-                    onCheckedChange = { c -> viewModel.updateHeader { it.copy(useClassicTealHeader = c) } }
-                )
-            }
+            StudioSwitchRow(
+                title = "Show Video Call Icon",
+                checked = state.header.showVideoCall,
+                onCheckedChange = { c -> viewModel.updateHeader { it.copy(showVideoCall = c) } }
+            )
+            StudioSwitchRow(
+                title = "Show Voice Call Icon",
+                checked = state.header.showVoiceCall,
+                onCheckedChange = { c -> viewModel.updateHeader { it.copy(showVoiceCall = c) } }
+            )
+            StudioSwitchRow(
+                title = "Classic Green Header",
+                checked = state.header.useClassicTealHeader,
+                onCheckedChange = { c -> viewModel.updateHeader { it.copy(useClassicTealHeader = c) } }
+            )
         }
 
         if (state.mode == WhatsAppMode.GROUP_CHAT) {
@@ -652,8 +618,9 @@ private fun HeaderAndGroupEditorSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .clip(DesignTokens.radiusSm)
+                        .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
+                        .background(MaterialTheme.colorScheme.surface)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -686,10 +653,10 @@ private fun StatusEditorSection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusType.entries.forEach { t ->
-                FilterChip(
+                StudioSelectableChip(
+                    label = t.title,
                     selected = st.statusType == t,
-                    onClick = { viewModel.updateStatus { it.copy(statusType = t) } },
-                    label = { Text(t.title, fontSize = 12.sp) }
+                    onClick = { viewModel.updateStatus { it.copy(statusType = t) } }
                 )
             }
         }
@@ -735,10 +702,10 @@ private fun StatusEditorSection(
             Text("Font Style", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatusFontStyle.entries.forEach { f ->
-                    FilterChip(
+                    StudioSelectableChip(
+                        label = f.title,
                         selected = st.fontStyle == f,
-                        onClick = { viewModel.updateStatus { it.copy(fontStyle = f) } },
-                        label = { Text(f.title, fontSize = 12.sp) }
+                        onClick = { viewModel.updateStatus { it.copy(fontStyle = f) } }
                     )
                 }
             }
@@ -776,17 +743,11 @@ private fun StatusViewersSection(
     var viewerTime by remember { mutableStateOf("Just now") }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Show Viewer List Overlay", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Switch(
-                checked = st.showViewerSheet,
-                onCheckedChange = { c -> viewModel.updateStatus { it.copy(showViewerSheet = c) } }
-            )
-        }
+        StudioSwitchRow(
+            title = "Show Viewer List Overlay",
+            checked = st.showViewerSheet,
+            onCheckedChange = { c -> viewModel.updateStatus { it.copy(showViewerSheet = c) } }
+        )
 
         Text("Total Viewer Count: ${st.viewerCount}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Slider(
@@ -828,8 +789,9 @@ private fun StatusViewersSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .clip(DesignTokens.radiusSm)
+                    .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -855,10 +817,10 @@ private fun ThemeAndWallpaperEditorSection(
         Text("WhatsApp Theme", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WhatsAppThemeMode.entries.forEach { t ->
-                FilterChip(
+                StudioSelectableChip(
+                    label = t.title,
                     selected = state.themeMode == t,
-                    onClick = { viewModel.setThemeMode(t) },
-                    label = { Text(t.title, fontSize = 12.sp) }
+                    onClick = { viewModel.setThemeMode(t) }
                 )
             }
         }
@@ -867,7 +829,8 @@ private fun ThemeAndWallpaperEditorSection(
             Text("Wallpaper Style", fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WallpaperStyle.entries.forEach { w ->
-                    FilterChip(
+                    StudioSelectableChip(
+                        label = w.title,
                         selected = state.wallpaperStyle == w,
                         onClick = {
                             if (w == WallpaperStyle.CUSTOM_IMAGE && state.customWallpaperUri.isNullOrBlank()) {
@@ -875,8 +838,7 @@ private fun ThemeAndWallpaperEditorSection(
                             } else {
                                 viewModel.setWallpaperStyle(w)
                             }
-                        },
-                        label = { Text(w.title, fontSize = 12.sp) }
+                        }
                     )
                 }
             }
@@ -924,49 +886,37 @@ private fun SystemBarEditorSection(
             valueRange = 5f..100f
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Battery Charging Indicator", fontSize = 13.sp)
-            Switch(
-                checked = bar.isCharging,
-                onCheckedChange = { c -> viewModel.updateSystemBar { it.copy(isCharging = c) } }
-            )
-        }
+        StudioSwitchRow(
+            title = "Battery Charging Indicator",
+            checked = bar.isCharging,
+            onCheckedChange = { c -> viewModel.updateSystemBar { it.copy(isCharging = c) } }
+        )
 
         Text("Cellular Signal Bars", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (0..4).forEach { bars ->
-                FilterChip(
+                StudioSelectableChip(
+                    label = "$bars",
                     selected = bar.signalBars == bars,
-                    onClick = { viewModel.updateSystemBar { it.copy(signalBars = bars) } },
-                    label = { Text("$bars", fontSize = 12.sp) }
+                    onClick = { viewModel.updateSystemBar { it.copy(signalBars = bars) } }
                 )
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Show Wi-Fi Icon", fontSize = 13.sp)
-            Switch(
-                checked = bar.showWifi,
-                onCheckedChange = { w -> viewModel.updateSystemBar { it.copy(showWifi = w) } }
-            )
-        }
+        StudioSwitchRow(
+            title = "Show Wi-Fi Icon",
+            checked = bar.showWifi,
+            onCheckedChange = { w -> viewModel.updateSystemBar { it.copy(showWifi = w) } }
+        )
 
         if (bar.showWifi) {
             Text("Wi-Fi Signal Strength", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..3).forEach { wBars ->
-                    FilterChip(
+                    StudioSelectableChip(
+                        label = "Level $wBars",
                         selected = bar.wifiBars == wBars,
-                        onClick = { viewModel.updateSystemBar { it.copy(wifiBars = wBars) } },
-                        label = { Text("Level $wBars", fontSize = 12.sp) }
+                        onClick = { viewModel.updateSystemBar { it.copy(wifiBars = wBars) } }
                     )
                 }
             }
@@ -1011,6 +961,8 @@ private fun MessageEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesignTokens.radiusMd,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(if (isNew) "Add Message / Post" else "Edit Message / Post", fontWeight = FontWeight.Bold) },
         text = {
             Column(
@@ -1023,10 +975,10 @@ private fun MessageEditorDialog(
                     Text("Message Role", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         MessageRole.entries.forEach { r ->
-                            FilterChip(
+                            StudioSelectableChip(
+                                label = r.title,
                                 selected = role == r,
-                                onClick = { role = r },
-                                label = { Text(r.title, fontSize = 11.sp) }
+                                onClick = { role = r }
                             )
                         }
                     }
@@ -1039,13 +991,13 @@ private fun MessageEditorDialog(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             groupMembers.forEach { m ->
-                                FilterChip(
+                                StudioSelectableChip(
+                                    label = m.name,
                                     selected = senderName == m.name,
                                     onClick = {
                                         senderName = m.name
                                         senderColor = m.colorArgb
-                                    },
-                                    label = { Text(m.name, fontSize = 11.sp) }
+                                    }
                                 )
                             }
                         }
@@ -1072,10 +1024,10 @@ private fun MessageEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     MessageContentType.entries.forEach { ct ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = ct.title,
                             selected = contentType == ct,
-                            onClick = { contentType = ct },
-                            label = { Text(ct.title, fontSize = 11.sp) }
+                            onClick = { contentType = ct }
                         )
                     }
                 }
@@ -1095,14 +1047,11 @@ private fun MessageEditorDialog(
                                 Text(if (attachmentUri != null) "Change Photo" else "Pick Image")
                             }
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Show Video Play Badge", fontSize = 12.sp)
-                            Switch(checked = isVideoAttachment, onCheckedChange = { isVideoAttachment = it })
-                        }
+                        StudioSwitchRow(
+                            title = "Show Video Play Badge",
+                            checked = isVideoAttachment,
+                            onCheckedChange = { isVideoAttachment = it }
+                        )
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it },
@@ -1179,10 +1128,10 @@ private fun MessageEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         DeliveryStatus.entries.forEach { ds ->
-                            FilterChip(
+                            StudioSelectableChip(
+                                label = ds.title,
                                 selected = deliveryStatus == ds,
-                                onClick = { deliveryStatus = ds },
-                                label = { Text(ds.title, fontSize = 11.sp) }
+                                onClick = { deliveryStatus = ds }
                             )
                         }
                     }
@@ -1198,22 +1147,16 @@ private fun MessageEditorDialog(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Pinned Label", fontSize = 12.sp)
-                    Switch(checked = isPinned, onCheckedChange = { isPinned = it })
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Edited Label", fontSize = 12.sp)
-                    Switch(checked = isEdited, onCheckedChange = { isEdited = it })
-                }
+                StudioSwitchRow(
+                    title = "Pinned Label",
+                    checked = isPinned,
+                    onCheckedChange = { isPinned = it }
+                )
+                StudioSwitchRow(
+                    title = "Edited Label",
+                    checked = isEdited,
+                    onCheckedChange = { isEdited = it }
+                )
             }
         },
         confirmButton = {

@@ -528,6 +528,7 @@ fun DownloadsScreen(
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
             shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Clear Queue Records", fontWeight = FontWeight.Bold) },
             text = { Text("Remove finished and failed download records? Files saved on your device remain untouched.") },
             confirmButton = {

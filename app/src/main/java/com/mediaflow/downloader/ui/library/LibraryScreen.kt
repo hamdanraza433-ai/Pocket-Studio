@@ -78,6 +78,8 @@ import coil.compose.AsyncImage
 import com.mediaflow.downloader.data.model.DownloadItem
 import com.mediaflow.downloader.data.model.MediaType
 import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.MediaFrameDark
+import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
 import com.mediaflow.downloader.ui.components.StudioTabItem
@@ -276,6 +278,7 @@ fun LibraryScreen(
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
             shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Delete Media", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
@@ -321,6 +324,7 @@ fun LibraryScreen(
         AlertDialog(
             onDismissRequest = { itemForDetails = null },
             shape = DesignTokens.radiusMd,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -405,7 +409,7 @@ fun LibraryGridCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1.3f)
-                    .background(Color(0xFF141615))
+                    .background(MediaFrameDark)
             ) {
                 if (!item.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -475,7 +479,7 @@ fun LibraryGridCard(
                 }
             }
 
-            Column(modifier = Modifier.padding(9.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.spaceSm)) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
@@ -560,14 +564,14 @@ fun LibraryListCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(DesignTokens.spaceSm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(width = 64.dp, height = 48.dp)
                     .clip(DesignTokens.radiusSm)
-                    .background(Color(0xFF141615))
+                    .background(MediaFrameDark)
             ) {
                 if (!item.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(

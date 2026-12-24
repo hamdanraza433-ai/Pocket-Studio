@@ -58,8 +58,6 @@ import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,7 +69,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,6 +100,8 @@ import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MonoCodeStyle
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
+import com.mediaflow.downloader.ui.components.StudioSwitchRow
 import com.mediaflow.downloader.ui.components.StudioTabItem
 import com.mediaflow.downloader.ui.components.StudioTabStrip
 import com.mediaflow.downloader.ui.components.WorkstationEmptyState
@@ -394,7 +393,7 @@ fun VideoToolsScreen(
                 onSubtitleTextPick = { subtitleTextPicker.launch("*/*") }
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
             // Execute Action Row
             val isRunning = executionState is VideoExecutionState.Processing || batchState.isRunning
@@ -691,11 +690,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(supportedFormats) { f ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = f.name,
                             selected = format == f,
-                            onClick = { viewModel.targetFormat.value = f },
-                            label = { Text(f.name, fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.targetFormat.value = f }
                         )
                     }
                 }
@@ -704,11 +702,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(supportedCodecs) { c ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = c.displayName.substringBefore(" ("),
                             selected = codec == c,
-                            onClick = { viewModel.videoCodec.value = c },
-                            label = { Text(c.displayName.substringBefore(" ("), fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.videoCodec.value = c }
                         )
                     }
                 }
@@ -798,11 +795,10 @@ fun VideoToolControls(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val resOptions = listOf(null to "Original", 1280 to "720p", 854 to "480p", 640 to "360p")
                     items(resOptions) { (dim, label) ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = label,
                             selected = customRes == dim,
-                            onClick = { viewModel.customResHeight.value = dim },
-                            label = { Text(label, fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.customResHeight.value = dim }
                         )
                     }
                 }
@@ -922,11 +918,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(15, 30, 60, 90).forEach { sec ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = "${sec}s",
                             selected = segSec == sec,
-                            onClick = { viewModel.splitSegmentSeconds.value = sec },
-                            label = { Text("${sec}s", fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.splitSegmentSeconds.value = sec }
                         )
                     }
                 }
@@ -960,11 +955,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(VideoCropPreset.values()) { cp ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = cp.label,
                             selected = crop == cp,
-                            onClick = { viewModel.cropPreset.value = cp },
-                            label = { Text(cp.label, fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.cropPreset.value = cp }
                         )
                     }
                 }
@@ -984,24 +978,26 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0, 90, 180, 270).forEach { deg ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = if (deg == 0) "0°" else "$deg°",
                             selected = rot == deg,
-                            onClick = { viewModel.rotateDegrees.value = deg },
-                            label = { Text(if (deg == 0) "0°" else "$deg°", fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.rotateDegrees.value = deg }
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Flip Horizontally (Mirror)", style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = flipH, onCheckedChange = { viewModel.flipHorizontal.value = it })
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Flip Vertically (Invert)", style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = flipV, onCheckedChange = { viewModel.flipVertical.value = it })
-                }
+                Spacer(modifier = Modifier.height(4.dp))
+                StudioSwitchRow(
+                    title = "Flip Horizontally (Mirror)",
+                    checked = flipH,
+                    onCheckedChange = { viewModel.flipHorizontal.value = it }
+                )
+                StudioSwitchRow(
+                    title = "Flip Vertically (Invert)",
+                    checked = flipV,
+                    onCheckedChange = { viewModel.flipVertical.value = it }
+                )
             }
         }
 
@@ -1019,11 +1015,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(VideoSpeedPreset.values()) { sp ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = sp.label.substringBefore(" ("),
                             selected = speed == sp,
-                            onClick = { viewModel.speedPreset.value = sp },
-                            label = { Text(sp.label.substringBefore(" ("), fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.speedPreset.value = sp }
                         )
                     }
                 }
@@ -1038,11 +1033,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(null to "Original", 24 to "24 fps", 30 to "30 fps", 60 to "60 fps").forEach { (f, lbl) ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = lbl,
                             selected = fps == f,
-                            onClick = { viewModel.selectedFps.value = f },
-                            label = { Text(lbl, fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.selectedFps.value = f }
                         )
                     }
                 }
@@ -1051,11 +1045,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(VideoAspectPreset.values()) { asp ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = asp.label,
                             selected = aspect == asp,
-                            onClick = { viewModel.aspectPreset.value = asp },
-                            label = { Text(asp.label, fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.aspectPreset.value = asp }
                         )
                     }
                 }
@@ -1069,11 +1062,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(AudioExtractionFormat.values()) { af ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = af.displayName.substringBefore(" "),
                             selected = aFormat == af,
-                            onClick = { viewModel.audioFormat.value = af },
-                            label = { Text(af.displayName.substringBefore(" "), fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.audioFormat.value = af }
                         )
                     }
                 }
@@ -1107,10 +1099,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(10, 15, 20).forEach { f ->
-                        FilterChip(selected = fps == f, onClick = { viewModel.gifFps.value = f }, label = { Text("${f}fps", fontSize = 11.5.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = "${f}fps", selected = fps == f, onClick = { viewModel.gifFps.value = f })
                     }
                     listOf(320, 480, 640).forEach { w ->
-                        FilterChip(selected = width == w, onClick = { viewModel.gifScaleWidth.value = w }, label = { Text("${w}px", fontSize = 11.5.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = "${w}px", selected = width == w, onClick = { viewModel.gifScaleWidth.value = w })
                     }
                 }
             }
@@ -1123,17 +1115,18 @@ fun VideoToolControls(
             val maxMs = (meta?.durationMs ?: 60000L).coerceAtLeast(1000L).toFloat()
 
             WorkstationPanel(contentPadding = 12.dp) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (intervalMode) "Interval Sequence Capture" else "Single Frame Snapshot", style = MaterialTheme.typography.titleSmall)
-                    Switch(checked = intervalMode, onCheckedChange = { viewModel.frameIntervalMode.value = it })
-                }
+                StudioSwitchRow(
+                    title = if (intervalMode) "Interval Sequence Capture" else "Single Frame Snapshot",
+                    checked = intervalMode,
+                    onCheckedChange = { viewModel.frameIntervalMode.value = it }
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 if (intervalMode) {
                     SpecReadoutCell(label = "Capture Every", value = "${intervalSec}s", accent = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(2, 5, 10, 15).forEach { sec ->
-                            FilterChip(selected = intervalSec == sec, onClick = { viewModel.frameIntervalSeconds.value = sec }, label = { Text("${sec}s") }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = "${sec}s", selected = intervalSec == sec, onClick = { viewModel.frameIntervalSeconds.value = sec })
                         }
                     }
                 } else {
@@ -1155,14 +1148,13 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(3 to 3, 4 to 3, 4 to 4).forEach { (c, r) ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = "${c}×${r}",
                             selected = cols == c && rows == r,
                             onClick = {
                                 viewModel.contactSheetCols.value = c
                                 viewModel.contactSheetRows.value = r
-                            },
-                            label = { Text("${c}×${r}", fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            }
                         )
                     }
                 }
@@ -1175,8 +1167,8 @@ fun VideoToolControls(
                 Text("SUBTITLE EXPORT FORMAT", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !asVtt, onClick = { viewModel.extractSubAsVtt.value = false }, label = { Text(".SRT (SubRip)") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = asVtt, onClick = { viewModel.extractSubAsVtt.value = true }, label = { Text(".VTT (WebVTT)") }, shape = DesignTokens.radiusSm)
+                    StudioSelectableChip(label = ".SRT (SubRip)", selected = !asVtt, onClick = { viewModel.extractSubAsVtt.value = false })
+                    StudioSelectableChip(label = ".VTT (WebVTT)", selected = asVtt, onClick = { viewModel.extractSubAsVtt.value = true })
                 }
             }
         }
@@ -1193,16 +1185,13 @@ fun VideoToolControls(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Burn Subtitles into Video", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
-                        Text(
-                            text = if (hardcode) "Hardcoded onto frames" else "Soft muxed toggleable track",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                    }
-                    Switch(checked = hardcode, onCheckedChange = { viewModel.hardcodeSubtitles.value = it })
-                }
+                Spacer(modifier = Modifier.height(4.dp))
+                StudioSwitchRow(
+                    title = "Burn Subtitles into Video",
+                    subtitle = if (hardcode) "Hardcoded onto frames" else "Soft muxed toggleable track",
+                    checked = hardcode,
+                    onCheckedChange = { viewModel.hardcodeSubtitles.value = it }
+                )
             }
         }
 
@@ -1219,11 +1208,10 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf(-1000L, -500L, 0L, 500L, 1000L)) { off ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = "${if (off > 0) "+" else ""}${off}ms",
                             selected = offset == off,
-                            onClick = { viewModel.subtitleOffsetMs.value = off },
-                            label = { Text("${if (off > 0) "+" else ""}${off}ms", fontSize = 11.5.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.subtitleOffsetMs.value = off }
                         )
                     }
                 }
@@ -1249,24 +1237,24 @@ fun VideoToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(BatchVideoOperation.values()) { bo ->
-                        FilterChip(selected = op == bo, onClick = { viewModel.batchOperation.value = bo }, label = { Text(bo.displayName, fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = bo.displayName, selected = op == bo, onClick = { viewModel.batchOperation.value = bo })
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 when (op) {
                     BatchVideoOperation.CONVERT -> LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(SupportedVideoFormat.values().filter { it.isSupported }) { f ->
-                            FilterChip(selected = format == f, onClick = { viewModel.targetFormat.value = f }, label = { Text(f.name) }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = f.name, selected = format == f, onClick = { viewModel.targetFormat.value = f })
                         }
                     }
                     BatchVideoOperation.COMPRESS -> LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(CompressionPreset.values()) { p ->
-                            FilterChip(selected = preset == p, onClick = { viewModel.compressionPreset.value = p }, label = { Text(p.name) }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = p.name, selected = preset == p, onClick = { viewModel.compressionPreset.value = p })
                         }
                     }
                     BatchVideoOperation.EXTRACT_AUDIO -> LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(AudioExtractionFormat.values()) { af ->
-                            FilterChip(selected = aFormat == af, onClick = { viewModel.audioFormat.value = af }, label = { Text(af.name) }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = af.name, selected = aFormat == af, onClick = { viewModel.audioFormat.value = af })
                         }
                     }
                     BatchVideoOperation.GENERATE_THUMBNAILS -> {}

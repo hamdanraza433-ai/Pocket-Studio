@@ -3,12 +3,15 @@ package com.mediaflow.downloader.ui.social
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -44,17 +47,14 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,6 +78,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.SocialBrandRose
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
+import com.mediaflow.downloader.ui.components.StudioSwitchRow
+import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
+import com.mediaflow.downloader.ui.components.WorkstationPanel
 import com.mediaflow.downloader.util.MediaStoreUtils
 import com.mediaflow.downloader.util.fakegen.ExportAspectRatio
 import com.mediaflow.downloader.util.fakegen.FakeExportFormat
@@ -112,14 +118,21 @@ fun SocialToolsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.spaceMd)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             SocialPlatformMode.entries.forEach { m ->
-                FilterChip(selected = state.mode == m, onClick = { viewModel.switchMode(m) }, label = { Text(m.title, fontSize = 12.sp) })
+                StudioSelectableChip(
+                    label = m.title,
+                    selected = state.mode == m,
+                    onClick = { viewModel.switchMode(m) },
+                    accentColor = SocialBrandRose
+                )
             }
         }
 
@@ -129,31 +142,38 @@ fun SocialToolsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row {
-                IconButton(onClick = { viewModel.undo() }, enabled = canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo") }
-                IconButton(onClick = { viewModel.redo() }, enabled = canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo") }
+                IconButton(onClick = { viewModel.undo() }, enabled = canUndo, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", modifier = Modifier.size(18.dp))
+                }
+                IconButton(onClick = { viewModel.redo() }, enabled = canRedo, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo", modifier = Modifier.size(18.dp))
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { viewModel.randomizeSample() }) {
-                    Icon(Icons.Default.Casino, contentDescription = null, modifier = Modifier.size(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = { viewModel.randomizeSample() },
+                    shape = DesignTokens.radiusSm,
+                    border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier.height(DesignTokens.compactControlHeight)
+                ) {
+                    Icon(Icons.Default.Casino, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Sample Fill", fontSize = 11.5.sp)
                 }
-                IconButton(onClick = { viewModel.reset() }) { Icon(Icons.Default.Refresh, contentDescription = "Reset") }
+                IconButton(onClick = { viewModel.reset() }, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reset", modifier = Modifier.size(18.dp))
+                }
             }
         }
 
         // Live Preview Panel + Export
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        WorkstationPanel(contentPadding = DesignTokens.spaceMd) {
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Live ${state.mode.title} Preview", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    TextButton(onClick = { showFullPreview = true }) {
-                        Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(16.dp))
+                    TextButton(onClick = { showFullPreview = true }, modifier = Modifier.height(DesignTokens.compactControlHeight)) {
+                        Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Full View", fontSize = 12.sp)
                     }
@@ -166,84 +186,106 @@ fun SocialToolsScreen(
                         .clickable { showFullPreview = true }
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ExportAspectRatio.entries.forEach { ratio ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = ratio.title,
                             selected = state.aspectRatio == ratio,
-                            onClick = { viewModel.updateState { it.copy(aspectRatio = ratio) } },
-                            label = { Text(ratio.title, fontSize = 11.sp) }
+                            onClick = { viewModel.updateState { it.copy(aspectRatio = ratio) } }
                         )
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Watermark", fontSize = 12.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Switch(checked = state.showWatermark, onCheckedChange = { w -> viewModel.updateState { it.copy(showWatermark = w) } })
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SocialThemeMode.entries.forEach { tm ->
-                            FilterChip(selected = state.themeMode == tm, onClick = { viewModel.updateState { it.copy(themeMode = tm) } }, label = { Text(tm.title, fontSize = 11.sp) })
-                        }
+                Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SocialThemeMode.entries.forEach { tm ->
+                        StudioSelectableChip(
+                            label = tm.title,
+                            selected = state.themeMode == tm,
+                            onClick = { viewModel.updateState { it.copy(themeMode = tm) } }
+                        )
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.height(DesignTokens.spaceXs))
+                StudioSwitchRow(
+                    title = "Watermark",
+                    checked = state.showWatermark,
+                    onCheckedChange = { w -> viewModel.updateState { it.copy(showWatermark = w) } }
+                )
+                Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     FakeExportFormat.entries.forEach { fmt ->
-                        FilterChip(selected = state.exportFormat == fmt, onClick = { viewModel.updateState { it.copy(exportFormat = fmt) } }, label = { Text(fmt.name, fontSize = 12.sp, fontWeight = FontWeight.Bold) })
+                        StudioSelectableChip(
+                            label = fmt.name,
+                            selected = state.exportFormat == fmt,
+                            onClick = { viewModel.updateState { it.copy(exportFormat = fmt) } },
+                            accentColor = SocialBrandRose
+                        )
                     }
                     Button(
                         onClick = { viewModel.exportMockup(state.exportFormat) },
                         enabled = exportState !is SocialExportState.Exporting,
-                        shape = RoundedCornerShape(6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
-                        modifier = Modifier.weight(1f)
+                        shape = DesignTokens.radiusSm,
+                        colors = ButtonDefaults.buttonColors(containerColor = SocialBrandRose),
+                        modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)
                     ) {
                         if (exportState is SocialExportState.Exporting) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                         } else {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
 
                 when (val es = exportState) {
                     is SocialExportState.Success -> {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f))) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(es.details, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(DesignTokens.radiusSm)
+                                .border(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), DesignTokens.radiusSm)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+                                .padding(DesignTokens.spaceSm)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(es.details, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { MediaStoreUtils.openMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType) },
+                                    shape = DesignTokens.radiusSm,
+                                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("View", fontSize = 12.sp)
                                 }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { MediaStoreUtils.openMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType) }, modifier = Modifier.weight(1f)) {
-                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("View", fontSize = 12.sp)
-                                    }
-                                    OutlinedButton(onClick = { MediaStoreUtils.shareMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType, "Share Social Mockup") }, modifier = Modifier.weight(1f)) {
-                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Share", fontSize = 12.sp)
-                                    }
+                                OutlinedButton(
+                                    onClick = { MediaStoreUtils.shareMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType, "Share Social Mockup") },
+                                    shape = DesignTokens.radiusSm,
+                                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Share", fontSize = 12.sp)
                                 }
                             }
                         }
                     }
                     is SocialExportState.Error -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(es.message, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                        }
+                        Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                        WorkstationErrorBanner(title = "Export failed", message = es.message)
                     }
                     else -> Unit
                 }
@@ -252,50 +294,52 @@ fun SocialToolsScreen(
 
         // Controls
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { avatarPicker.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("Pick Avatar") }
+            Button(onClick = { avatarPicker.launch("image/*") }, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)) { Text("Pick Avatar") }
             if (state.mode != SocialPlatformMode.IG_DM) {
-                Button(onClick = { mediaImagePicker.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("Pick Photo") }
-                OutlinedButton(onClick = { mediaVideoPicker.launch("video/*") }) { Text("Video") }
+                Button(onClick = { mediaImagePicker.launch("image/*") }, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)) { Text("Pick Photo") }
+                OutlinedButton(onClick = { mediaVideoPicker.launch("video/*") }, shape = DesignTokens.radiusSm, modifier = Modifier.height(DesignTokens.controlHeight)) { Text("Video") }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = state.username, onValueChange = { u -> viewModel.updateState { it.copy(username = u) } }, label = { Text("Username") }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(value = state.locationOrSubtitle, onValueChange = { l -> viewModel.updateState { it.copy(locationOrSubtitle = l) } }, label = { Text("Location / Sub") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = state.username, onValueChange = { u -> viewModel.updateState { it.copy(username = u) } }, label = { Text("Username") }, singleLine = true, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = state.locationOrSubtitle, onValueChange = { l -> viewModel.updateState { it.copy(locationOrSubtitle = l) } }, label = { Text("Location / Sub") }, singleLine = true, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f))
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Verified Badge", fontSize = 13.sp)
-            Switch(checked = state.isVerified, onCheckedChange = { v -> viewModel.updateState { it.copy(isVerified = v) } })
-        }
+        StudioSwitchRow(
+            title = "Verified Badge",
+            checked = state.isVerified,
+            onCheckedChange = { v -> viewModel.updateState { it.copy(isVerified = v) } }
+        )
 
         if (state.mode == SocialPlatformMode.IG_DM) {
-            Text("Direct Messages", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("DIRECT MESSAGES", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = !newDmOutgoing, onClick = { newDmOutgoing = false }, label = { Text("Incoming", fontSize = 11.sp) })
-                FilterChip(selected = newDmOutgoing, onClick = { newDmOutgoing = true }, label = { Text("Sent (Me)", fontSize = 11.sp) })
+                StudioSelectableChip(label = "Incoming", selected = !newDmOutgoing, onClick = { newDmOutgoing = false })
+                StudioSelectableChip(label = "Sent (Me)", selected = newDmOutgoing, onClick = { newDmOutgoing = true })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = newDmText, onValueChange = { newDmText = it }, label = { Text("Add DM Message") }, modifier = Modifier.weight(1f))
-                Button(onClick = { viewModel.addDmMessage(newDmText, newDmOutgoing); newDmText = "" }) { Text("Add") }
+                OutlinedTextField(value = newDmText, onValueChange = { newDmText = it }, label = { Text("Add DM Message") }, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f))
+                Button(onClick = { viewModel.addDmMessage(newDmText, newDmOutgoing); newDmText = "" }, shape = DesignTokens.radiusSm, modifier = Modifier.height(DesignTokens.controlHeight)) { Text("Add") }
             }
-            state.dmMessages.forEach { msg ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            state.dmMessages.forEachIndexed { idx, msg ->
+                if (idx > 0) HorizontalDivider(thickness = DesignTokens.hairline, color = MaterialTheme.colorScheme.outlineVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     Text("${if (msg.isOutgoing) "Me" else state.username}: ${msg.text}", modifier = Modifier.weight(1f), fontSize = 12.sp)
-                    IconButton(onClick = { viewModel.deleteDmMessage(msg.id) }) { Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(16.dp)) }
+                    IconButton(onClick = { viewModel.deleteDmMessage(msg.id) }, modifier = Modifier.size(DesignTokens.iconButtonSize)) { Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(16.dp)) }
                 }
             }
         } else {
-            OutlinedTextField(value = state.caption, onValueChange = { c -> viewModel.updateState { it.copy(caption = c) } }, label = { Text("Caption") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = state.audioTrackLabel, onValueChange = { a -> viewModel.updateState { it.copy(audioTrackLabel = a) } }, label = { Text("Audio Track Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = state.caption, onValueChange = { c -> viewModel.updateState { it.copy(caption = c) } }, label = { Text("Caption") }, shape = DesignTokens.radiusSm, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = state.audioTrackLabel, onValueChange = { a -> viewModel.updateState { it.copy(audioTrackLabel = a) } }, label = { Text("Audio Track Label") }, singleLine = true, shape = DesignTokens.radiusSm, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(value = state.likesCount, onValueChange = { v -> viewModel.updateState { it.copy(likesCount = v) } }, label = { Text("Likes") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(value = state.commentsCount, onValueChange = { v -> viewModel.updateState { it.copy(commentsCount = v) } }, label = { Text("Comments") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(value = state.sharesCount, onValueChange = { v -> viewModel.updateState { it.copy(sharesCount = v) } }, label = { Text("Shares") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = state.likesCount, onValueChange = { v -> viewModel.updateState { it.copy(likesCount = v) } }, label = { Text("Likes") }, singleLine = true, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = state.commentsCount, onValueChange = { v -> viewModel.updateState { it.copy(commentsCount = v) } }, label = { Text("Comments") }, singleLine = true, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = state.sharesCount, onValueChange = { v -> viewModel.updateState { it.copy(sharesCount = v) } }, label = { Text("Shares") }, singleLine = true, shape = DesignTokens.radiusSm, modifier = Modifier.weight(1f))
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.space2xl))
     }
 
     if (showFullPreview) {
@@ -418,11 +462,20 @@ private fun SocialLivePreview(state: SocialMockupState, modifier: Modifier = Mod
                     }
                     Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
                         Text("Following | For You", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter))
-                        Column(modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             SocialAvatar(state.avatarUri, state.username, 22)
-                            Text("♥\n${state.likesCount}", color = Color.White, fontSize = 8.sp, textAlign = TextAlign.Center)
-                            Text("💬\n${state.commentsCount}", color = Color.White, fontSize = 8.sp, textAlign = TextAlign.Center)
-                            Text("↪\n${state.sharesCount}", color = Color.White, fontSize = 8.sp, textAlign = TextAlign.Center)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                Text(state.likesCount, color = Color.White, fontSize = 8.sp)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                                Text(state.commentsCount, color = Color.White, fontSize = 8.sp)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                                Text(state.sharesCount, color = Color.White, fontSize = 8.sp)
+                            }
                         }
                         Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.75f)) {
                             Text("@${state.username}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)

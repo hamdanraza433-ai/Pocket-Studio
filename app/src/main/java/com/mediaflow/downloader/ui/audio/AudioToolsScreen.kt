@@ -73,7 +73,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VoiceOverOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -119,6 +118,7 @@ import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MonoCodeStyle
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
 import com.mediaflow.downloader.ui.components.StudioTabItem
 import com.mediaflow.downloader.ui.components.StudioTabStrip
 import com.mediaflow.downloader.ui.components.WorkstationEmptyState
@@ -418,7 +418,7 @@ fun AudioToolsScreen(
                 onPickArtwork = { artworkPicker.launch("image/*") }
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
             val isRunning = executionState is AudioExecutionState.Processing || batchState.isRunning
             Row(
@@ -861,7 +861,7 @@ fun AudioToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(SupportedAudioFormat.values().filter { it.isSupported }) { f ->
-                        FilterChip(selected = format == f, onClick = { viewModel.targetFormat.value = f }, label = { Text(f.name, fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = f.name, selected = format == f, onClick = { viewModel.targetFormat.value = f })
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -869,15 +869,15 @@ fun AudioToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf(64, 96, 128, 192, 256, 320)) { br ->
-                        FilterChip(selected = bitrate == br, onClick = { viewModel.bitrateKbps.value = br }, label = { Text("${br}k", fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = "${br}k", selected = bitrate == br, onClick = { viewModel.bitrateKbps.value = br })
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text("CHANNEL ROUTING", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = ch == 2, onClick = { viewModel.channels.value = 2 }, label = { Text("Stereo (2ch)") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = ch == 1, onClick = { viewModel.channels.value = 1 }, label = { Text("Mono (1ch)") }, shape = DesignTokens.radiusSm)
+                    StudioSelectableChip(label = "Stereo (2ch)", selected = ch == 2, onClick = { viewModel.channels.value = 2 })
+                    StudioSelectableChip(label = "Mono (1ch)", selected = ch == 1, onClick = { viewModel.channels.value = 1 })
                 }
             }
         }
@@ -958,7 +958,7 @@ fun AudioToolControls(
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(15, 30, 60, 120).forEach { sec ->
-                        FilterChip(selected = segSec == sec, onClick = { viewModel.splitSegmentSeconds.value = sec }, label = { Text("${sec}s") }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = "${sec}s", selected = segSec == sec, onClick = { viewModel.splitSegmentSeconds.value = sec })
                     }
                 }
             }
@@ -971,7 +971,7 @@ fun AudioToolControls(
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)) { s ->
-                        FilterChip(selected = spd == s, onClick = { viewModel.speedMultiplier.value = s }, label = { Text("${s}x") }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = "${s}x", selected = spd == s, onClick = { viewModel.speedMultiplier.value = s })
                     }
                 }
             }
@@ -1012,11 +1012,10 @@ fun AudioToolControls(
                 Spacer(modifier = Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(EqualizerPreset.values()) { ep ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = ep.displayName.substringBefore(" ("),
                             selected = preset == ep,
-                            onClick = { viewModel.equalizerPreset.value = ep },
-                            label = { Text(ep.displayName.substringBefore(" ("), fontSize = 12.sp) },
-                            shape = DesignTokens.radiusSm
+                            onClick = { viewModel.equalizerPreset.value = ep }
                         )
                     }
                 }
@@ -1050,8 +1049,8 @@ fun AudioToolControls(
                 Text("TARGET CHANNEL MATRIX", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = toMono, onClick = { viewModel.toMonoChannel.value = true }, label = { Text("Mono (1ch)") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = !toMono, onClick = { viewModel.toMonoChannel.value = false }, label = { Text("Stereo (2ch)") }, shape = DesignTokens.radiusSm)
+                    StudioSelectableChip(label = "Mono (1ch)", selected = toMono, onClick = { viewModel.toMonoChannel.value = true })
+                    StudioSelectableChip(label = "Stereo (2ch)", selected = !toMono, onClick = { viewModel.toMonoChannel.value = false })
                 }
             }
         }
@@ -1078,7 +1077,7 @@ fun AudioToolControls(
                         text = FormatUtils.formatDurationMs(durSec * 1000L),
                         style = TabularTelemetryStyle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
                     Box(
                         modifier = Modifier
                             .size(64.dp)
@@ -1299,21 +1298,21 @@ fun AudioToolControls(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(BatchAudioOperation.values()) { bo ->
-                        FilterChip(selected = op == bo, onClick = { viewModel.batchOperation.value = bo }, label = { Text(bo.displayName, fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = bo.displayName, selected = op == bo, onClick = { viewModel.batchOperation.value = bo })
                     }
                 }
                 if (op == BatchAudioOperation.CONVERT) {
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(SupportedAudioFormat.values().filter { it.isSupported }) { f ->
-                            FilterChip(selected = fmt == f, onClick = { viewModel.targetFormat.value = f }, label = { Text(f.name) }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = f.name, selected = fmt == f, onClick = { viewModel.targetFormat.value = f })
                         }
                     }
                 } else if (op == BatchAudioOperation.COMPRESS) {
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(AudioCompressionPreset.values()) { p ->
-                            FilterChip(selected = preset == p, onClick = { viewModel.compressionPreset.value = p }, label = { Text(p.name) }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = p.name, selected = preset == p, onClick = { viewModel.compressionPreset.value = p })
                         }
                     }
                 } else if (op == BatchAudioOperation.EDIT_METADATA) {

@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,8 +32,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +45,10 @@ import coil.compose.AsyncImage
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MonoCodeStyle
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
+import com.mediaflow.downloader.ui.components.CheckerboardBackdrop
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
+import com.mediaflow.downloader.ui.components.StudioSwitchRow
 import com.mediaflow.downloader.ui.components.StudioTabItem
 import com.mediaflow.downloader.ui.components.StudioTabStrip
 import com.mediaflow.downloader.ui.components.WorkstationEmptyState
@@ -384,7 +384,7 @@ private fun ToolWorkspaceView(
 
         ToolParametersSection(tool = tool, viewModel = viewModel)
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
         if (tool != ImageToolType.IMAGE_COMPARISON) {
             val canExecute = when (tool) {
@@ -461,18 +461,7 @@ private fun SingleImageSelectionCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (showCheckerboard) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cell = 12.dp.toPx()
-                        for (r in 0..(size.height / cell).toInt() + 1) {
-                            for (c in 0..(size.width / cell).toInt() + 1) {
-                                drawRect(
-                                    color = if ((r + c) % 2 == 0) Color(0xFFE7E4DC) else Color(0xFFF6F4EE),
-                                    topLeft = Offset(c * cell, r * cell),
-                                    size = Size(cell, cell)
-                                )
-                            }
-                        }
-                    }
+                    CheckerboardBackdrop(modifier = Modifier.fillMaxSize())
                 }
                 AsyncImage(
                     model = selectedUri,
@@ -635,7 +624,7 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf(SupportedImageFormat.JPG, SupportedImageFormat.PNG, SupportedImageFormat.WEBP, SupportedImageFormat.BMP, SupportedImageFormat.PDF)) { fmt ->
-                        FilterChip(selected = targetFormat == fmt, onClick = { viewModel.targetFormat.value = fmt }, label = { Text(fmt.displayName) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = fmt.displayName, selected = targetFormat == fmt, onClick = { viewModel.targetFormat.value = fmt })
                     }
                 }
                 if (targetFormat == SupportedImageFormat.JPG || targetFormat == SupportedImageFormat.WEBP) {
@@ -658,14 +647,14 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(SupportedImageFormat.JPG, SupportedImageFormat.WEBP).forEach { fmt ->
-                        FilterChip(selected = compressFormat == fmt, onClick = { viewModel.compressFormat.value = fmt }, label = { Text(fmt.displayName) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = fmt.displayName, selected = compressFormat == fmt, onClick = { viewModel.compressFormat.value = fmt })
                     }
                 }
                 Slider(value = qualityPercent.toFloat(), onValueChange = { viewModel.qualityPercent.value = it.toInt() }, valueRange = 10f..100f)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = qualityPercent == 40, onClick = { viewModel.qualityPercent.value = 40 }, label = { Text("Small 40%") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = qualityPercent == 70, onClick = { viewModel.qualityPercent.value = 70 }, label = { Text("Balanced 70%") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = qualityPercent == 90, onClick = { viewModel.qualityPercent.value = 90 }, label = { Text("High 90%") }, shape = DesignTokens.radiusSm)
+                    StudioSelectableChip(label = "Small 40%", selected = qualityPercent == 40, onClick = { viewModel.qualityPercent.value = 40 })
+                    StudioSelectableChip(label = "Balanced 70%", selected = qualityPercent == 70, onClick = { viewModel.qualityPercent.value = 70 })
+                    StudioSelectableChip(label = "High 90%", selected = qualityPercent == 90, onClick = { viewModel.qualityPercent.value = 90 })
                 }
             }
 
@@ -685,7 +674,7 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0 to "Dimensions", 1 to "Percentage", 2 to "Target KB").forEach { (m, label) ->
-                        FilterChip(selected = resizeMode == m, onClick = { viewModel.resizeMode.value = m }, label = { Text(label, fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = label, selected = resizeMode == m, onClick = { viewModel.resizeMode.value = m })
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -750,14 +739,13 @@ private fun ToolParametersSection(
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(ResizePreset.entries.filter { it != ResizePreset.CUSTOM }) { preset ->
-                                FilterChip(
+                                StudioSelectableChip(
+                                    label = preset.label,
                                     selected = resizeW == preset.width && resizeH == preset.height,
                                     onClick = {
                                         viewModel.resizeWidth.value = preset.width
                                         viewModel.resizeHeight.value = preset.height
-                                    },
-                                    label = { Text(preset.label, fontSize = 11.sp) },
-                                    shape = DesignTokens.radiusSm
+                                    }
                                 )
                             }
                         }
@@ -793,7 +781,7 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(ImageCropPreset.entries) { cp ->
-                        FilterChip(selected = cropPreset == cp, onClick = { viewModel.cropPreset.value = cp }, label = { Text(cp.label, fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = cp.label, selected = cropPreset == cp, onClick = { viewModel.cropPreset.value = cp })
                     }
                 }
             }
@@ -839,23 +827,18 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0f to "0°", 90f to "90°", 180f to "180°", 270f to "270°").forEach { (deg, lbl) ->
-                        FilterChip(selected = rotateAngle == deg, onClick = { viewModel.rotateAngle.value = deg }, label = { Text(lbl) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = lbl, selected = rotateAngle == deg, onClick = { viewModel.rotateAngle.value = deg })
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Flip Horizontally", style = MaterialTheme.typography.bodySmall)
-                    Switch(checked = flipH, onCheckedChange = { viewModel.flipHorizontal.value = it })
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Flip Vertically", style = MaterialTheme.typography.bodySmall)
-                    Switch(checked = flipV, onCheckedChange = { viewModel.flipVertical.value = it })
-                }
+                Spacer(modifier = Modifier.height(4.dp))
+                StudioSwitchRow(title = "Flip Horizontally", checked = flipH, onCheckedChange = { viewModel.flipHorizontal.value = it })
+                StudioSwitchRow(title = "Flip Vertically", checked = flipV, onCheckedChange = { viewModel.flipVertical.value = it })
             }
 
             ImageToolType.BLUR_SHARPEN -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = blurSharpenMode == 0, onClick = { viewModel.blurSharpenMode.value = 0 }, label = { Text("Gaussian Blur") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = blurSharpenMode == 1, onClick = { viewModel.blurSharpenMode.value = 1 }, label = { Text("Edge Sharpen") }, shape = DesignTokens.radiusSm)
+                    StudioSelectableChip(label = "Gaussian Blur", selected = blurSharpenMode == 0, onClick = { viewModel.blurSharpenMode.value = 0 })
+                    StudioSelectableChip(label = "Edge Sharpen", selected = blurSharpenMode == 1, onClick = { viewModel.blurSharpenMode.value = 1 })
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (blurSharpenMode == 0) {
@@ -878,16 +861,13 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(WatermarkPosition.entries) { pos ->
-                        FilterChip(selected = watermarkPos == pos, onClick = { viewModel.watermarkPosition.value = pos }, label = { Text(pos.name.replace("_", " "), fontSize = 11.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = pos.name.replace("_", " "), selected = watermarkPos == pos, onClick = { viewModel.watermarkPosition.value = pos })
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 SpecReadoutCell(label = "Opacity", value = "${(watermarkAlpha * 100).toInt()}%")
                 Slider(value = watermarkAlpha, onValueChange = { viewModel.watermarkAlpha.value = it }, valueRange = 0.2f..1.0f)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Background Pill Badge", style = MaterialTheme.typography.bodySmall)
-                    Switch(checked = watermarkPill, onCheckedChange = { viewModel.watermarkPill.value = it })
-                }
+                StudioSwitchRow(title = "Background Pill Badge", checked = watermarkPill, onCheckedChange = { viewModel.watermarkPill.value = it })
             }
 
             ImageToolType.BORDER_CORNERS -> {
@@ -913,10 +893,7 @@ private fun ToolParametersSection(
                 }
                 Slider(value = brightness, onValueChange = { viewModel.brightnessValue.value = it }, valueRange = -80f..80f)
                 Slider(value = contrast, onValueChange = { viewModel.contrastValue.value = it }, valueRange = -80f..80f)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Convert to Monochrome (B&W)", style = MaterialTheme.typography.bodySmall)
-                    Switch(checked = applyGrayscale, onCheckedChange = { viewModel.applyGrayscale.value = it })
-                }
+                StudioSwitchRow(title = "Convert to Monochrome (B&W)", checked = applyGrayscale, onCheckedChange = { viewModel.applyGrayscale.value = it })
             }
 
             ImageToolType.UPSCALER -> {
@@ -927,8 +904,8 @@ private fun ToolParametersSection(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = upscaleFactor == 2, onClick = { viewModel.upscaleFactor.value = 2 }, label = { Text("2x") }, shape = DesignTokens.radiusSm)
-                    FilterChip(selected = upscaleFactor == 4, onClick = { viewModel.upscaleFactor.value = 4 }, label = { Text("4x") }, shape = DesignTokens.radiusSm)
+                    StudioSelectableChip(label = "2x", selected = upscaleFactor == 2, onClick = { viewModel.upscaleFactor.value = 2 })
+                    StudioSelectableChip(label = "4x", selected = upscaleFactor == 4, onClick = { viewModel.upscaleFactor.value = 4 })
                 }
             }
 
@@ -982,20 +959,20 @@ private fun ToolParametersSection(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(BatchOperationType.entries) { op ->
-                        FilterChip(selected = batchOp == op, onClick = { viewModel.batchOperation.value = op }, label = { Text(op.title, fontSize = 12.sp) }, shape = DesignTokens.radiusSm)
+                        StudioSelectableChip(label = op.title, selected = batchOp == op, onClick = { viewModel.batchOperation.value = op })
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 when (batchOp) {
                     BatchOperationType.CONVERT -> LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(listOf(SupportedImageFormat.JPG, SupportedImageFormat.PNG, SupportedImageFormat.WEBP, SupportedImageFormat.BMP)) { fmt ->
-                            FilterChip(selected = targetFormat == fmt, onClick = { viewModel.targetFormat.value = fmt }, label = { Text(fmt.displayName) }, shape = DesignTokens.radiusSm)
+                            StudioSelectableChip(label = fmt.displayName, selected = targetFormat == fmt, onClick = { viewModel.targetFormat.value = fmt })
                         }
                     }
                     BatchOperationType.COMPRESS -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(SupportedImageFormat.JPG, SupportedImageFormat.WEBP).forEach { fmt ->
-                                FilterChip(selected = compressFormat == fmt, onClick = { viewModel.compressFormat.value = fmt }, label = { Text(fmt.displayName) }, shape = DesignTokens.radiusSm)
+                                StudioSelectableChip(label = fmt.displayName, selected = compressFormat == fmt, onClick = { viewModel.compressFormat.value = fmt })
                             }
                         }
                         SpecReadoutCell(label = "Quality", value = "$qualityPercent%")

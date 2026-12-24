@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -42,18 +43,13 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,6 +71,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.TabularTelemetryStyle
+import com.mediaflow.downloader.theme.XBrandBlue
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
+import com.mediaflow.downloader.ui.components.StudioSwitchRow
+import com.mediaflow.downloader.ui.components.StudioTabItem
+import com.mediaflow.downloader.ui.components.StudioTabStrip
+import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
+import com.mediaflow.downloader.ui.components.WorkstationPanel
 import com.mediaflow.downloader.util.MediaStoreUtils
 import com.mediaflow.downloader.util.x.*
 
@@ -104,7 +109,7 @@ fun XToolsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.spaceMd)
     ) {
         // 1. Mode Switcher + Reset
         Row(
@@ -119,32 +124,29 @@ fun XToolsScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 XMode.entries.forEach { mode ->
-                    FilterChip(
+                    StudioSelectableChip(
+                        label = mode.title,
                         selected = state.mode == mode,
                         onClick = { viewModel.switchMode(mode) },
-                        label = { Text(mode.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        accentColor = XBrandBlue
                     )
                 }
             }
-            IconButton(onClick = {
-                viewModel.resetCurrentModePreset()
-                Toast.makeText(context, "Reset ${state.mode.title} preset", Toast.LENGTH_SHORT).show()
-            }) {
-                Icon(Icons.Default.Refresh, contentDescription = "Reset Preset")
+            IconButton(
+                onClick = {
+                    viewModel.resetCurrentModePreset()
+                    Toast.makeText(context, "Reset ${state.mode.title} preset", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.size(DesignTokens.iconButtonSize)
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Reset Preset", modifier = Modifier.size(18.dp))
             }
         }
 
         // 2. Live Preview Panel + Export
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
+        WorkstationPanel(contentPadding = DesignTokens.spaceMd) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -156,8 +158,8 @@ fun XToolsScreen(
                         text = "Live X (${state.mode.title}) Preview",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
-                    TextButton(onClick = { showFullPreview = true }) {
-                        Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(16.dp))
+                    TextButton(onClick = { showFullPreview = true }, modifier = Modifier.height(DesignTokens.compactControlHeight)) {
+                        Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Full View", fontSize = 12.sp)
                     }
@@ -169,27 +171,28 @@ fun XToolsScreen(
                     onPreviewClick = { showFullPreview = true }
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     XExportFormat.entries.forEach { fmt ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = fmt.name,
                             selected = state.exportFormat == fmt,
                             onClick = { viewModel.setExportFormat(fmt) },
-                            label = { Text(fmt.name, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                            accentColor = XBrandBlue
                         )
                     }
 
                     Button(
                         onClick = { viewModel.exportMockup(state.exportFormat) },
                         enabled = exportState !is XExportState.Exporting,
-                        shape = RoundedCornerShape(6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D9BF0)),
-                        modifier = Modifier.weight(1f)
+                        shape = DesignTokens.radiusSm,
+                        colors = ButtonDefaults.buttonColors(containerColor = XBrandBlue),
+                        modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)
                     ) {
                         if (exportState is XExportState.Exporting) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
@@ -205,48 +208,47 @@ fun XToolsScreen(
 
                 when (val es = exportState) {
                     is XExportState.Success -> {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f))
+                        Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(DesignTokens.radiusSm)
+                                .border(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), DesignTokens.radiusSm)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+                                .padding(DesignTokens.spaceSm)
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(es.details, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(es.details, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { MediaStoreUtils.openMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType) },
+                                    shape = DesignTokens.radiusSm,
+                                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("View", fontSize = 12.sp)
                                 }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(
-                                        onClick = { MediaStoreUtils.openMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType) },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("View", fontSize = 12.sp)
-                                    }
-                                    OutlinedButton(
-                                        onClick = { MediaStoreUtils.shareMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType, "Share X Mockup") },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Share", fontSize = 12.sp)
-                                    }
+                                OutlinedButton(
+                                    onClick = { MediaStoreUtils.shareMediaFile(context, es.outputUri.toString(), state.exportFormat.mimeType, "Share X Mockup") },
+                                    shape = DesignTokens.radiusSm,
+                                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Share", fontSize = 12.sp)
                                 }
                             }
                         }
                     }
 
                     is XExportState.Error -> {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(es.message, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                        }
+                        Spacer(modifier = Modifier.height(DesignTokens.spaceSm))
+                        WorkstationErrorBanner(title = "Export failed", message = es.message)
                     }
 
                     else -> Unit
@@ -255,16 +257,15 @@ fun XToolsScreen(
         }
 
         // 3. Customization Tabs
-        val tabs = listOf("Posts & Replies", "Profile & Identity", "Theme")
-        PrimaryTabRow(selectedTabIndex = editorTab) {
-            tabs.forEachIndexed { idx, title ->
-                Tab(
-                    selected = editorTab == idx,
-                    onClick = { editorTab = idx },
-                    text = { Text(title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                )
-            }
-        }
+        StudioTabStrip(
+            items = listOf(
+                StudioTabItem(0, "Posts & Replies"),
+                StudioTabItem(1, "Profile & Identity"),
+                StudioTabItem(2, "Theme")
+            ),
+            selectedId = editorTab,
+            onSelect = { editorTab = it }
+        )
 
         // 4. Tab Panels
         when (editorTab) {
@@ -301,14 +302,14 @@ fun XToolsScreen(
             }
 
             2 -> {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.spaceSm)) {
                     Text("X Display Theme", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         XThemeMode.entries.forEach { t ->
-                            FilterChip(
+                            StudioSelectableChip(
+                                label = t.title,
                                 selected = state.themeMode == t,
-                                onClick = { viewModel.setThemeMode(t) },
-                                label = { Text(t.title, fontSize = 12.sp) }
+                                onClick = { viewModel.setThemeMode(t) }
                             )
                         }
                     }
@@ -371,21 +372,19 @@ private fun XPostsEditorSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.mode == XMode.SINGLE_POST) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Show Replies Below Post", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Switch(
-                    checked = state.showSinglePostReplies,
-                    onCheckedChange = { viewModel.setShowSinglePostReplies(it) }
-                )
-            }
+            StudioSwitchRow(
+                title = "Show Replies Below Post",
+                checked = state.showSinglePostReplies,
+                onCheckedChange = { viewModel.setShowSinglePostReplies(it) }
+            )
         }
 
-        Button(onClick = onAddPost, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Button(
+            onClick = onAddPost,
+            shape = DesignTokens.radiusSm,
+            modifier = Modifier.fillMaxWidth().height(DesignTokens.controlHeight)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 when (state.mode) {
@@ -397,40 +396,38 @@ private fun XPostsEditorSection(
         }
 
         state.posts.forEachIndexed { idx, post ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            ) {
+            WorkstationPanel(contentPadding = DesignTokens.spaceSm) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${post.authorName} (${XPresets.normalizeHandle(post.authorHandle)}) • ${post.mediaType.title}",
+                            text = "${post.authorName} (${XPresets.normalizeHandle(post.authorHandle)}) · ${post.mediaType.title}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(post.text.ifBlank { post.linkTitle }, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("💬 ${post.repliesCount}  🔁 ${post.repostsCount}  ❤️ ${post.likesCount}  👁 ${post.viewsCount}", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Replies ${post.repliesCount} · Reposts ${post.repostsCount} · Likes ${post.likesCount} · Views ${post.viewsCount}",
+                            style = TabularTelemetryStyle.copy(fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
                     }
 
-                    IconButton(onClick = { viewModel.movePost(idx, -1) }, enabled = idx > 0) {
-                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up", modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { viewModel.movePost(idx, -1) }, enabled = idx > 0, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up", modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { viewModel.movePost(idx, 1) }, enabled = idx < state.posts.lastIndex) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down", modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { viewModel.movePost(idx, 1) }, enabled = idx < state.posts.lastIndex, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down", modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { onEditPost(post) }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onEditPost(post) }, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { viewModel.deletePost(post.id) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { viewModel.deletePost(post.id) }, modifier = Modifier.size(DesignTokens.iconButtonSize)) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(17.dp))
                     }
                 }
             }
@@ -480,10 +477,10 @@ private fun XProfileEditorSection(
         Text("Verification Badge", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             XVerificationType.entries.forEach { vt ->
-                FilterChip(
+                StudioSelectableChip(
+                    label = vt.title,
                     selected = p.verification == vt,
-                    onClick = { viewModel.updateProfile { it.copy(verification = vt) } },
-                    label = { Text(vt.title, fontSize = 12.sp) }
+                    onClick = { viewModel.updateProfile { it.copy(verification = vt) } }
                 )
             }
         }
@@ -623,6 +620,8 @@ private fun XPostEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = DesignTokens.radiusMd,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(if (isNew) "Add X Post" else "Edit X Post", fontWeight = FontWeight.Bold) },
         text = {
             Column(
@@ -650,10 +649,10 @@ private fun XPostEditorDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     XVerificationType.entries.forEach { vt ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = vt.title,
                             selected = verification == vt,
-                            onClick = { verification = vt },
-                            label = { Text(vt.title, fontSize = 10.5.sp) }
+                            onClick = { verification = vt }
                         )
                     }
                 }
@@ -695,10 +694,10 @@ private fun XPostEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     XMediaType.entries.forEach { mt ->
-                        FilterChip(
+                        StudioSelectableChip(
+                            label = mt.title,
                             selected = mediaType == mt,
-                            onClick = { mediaType = mt },
-                            label = { Text(mt.title, fontSize = 11.sp) }
+                            onClick = { mediaType = mt }
                         )
                     }
                 }
@@ -798,14 +797,11 @@ private fun XPostEditorDialog(
                 }
 
                 // Quote Post Toggle & Fields
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Embed Quoted Post Card", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Switch(checked = hasQuote, onCheckedChange = { hasQuote = it })
-                }
+                StudioSwitchRow(
+                    title = "Embed Quoted Post Card",
+                    checked = hasQuote,
+                    onCheckedChange = { hasQuote = it }
+                )
                 if (hasQuote) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(value = quoteAuthor, onValueChange = { quoteAuthor = it }, label = { Text("Quoted Author") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -830,20 +826,17 @@ private fun XPostEditorDialog(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    FilterChip(selected = isReplied, onClick = { isReplied = !isReplied }, label = { Text("Replied", fontSize = 11.sp) })
-                    FilterChip(selected = isReposted, onClick = { isReposted = !isReposted }, label = { Text("Reposted", fontSize = 11.sp) })
-                    FilterChip(selected = isLiked, onClick = { isLiked = !isLiked }, label = { Text("Liked", fontSize = 11.sp) })
-                    FilterChip(selected = isBookmarked, onClick = { isBookmarked = !isBookmarked }, label = { Text("Bookmarked", fontSize = 11.sp) })
+                    StudioSelectableChip(label = "Replied", selected = isReplied, onClick = { isReplied = !isReplied })
+                    StudioSelectableChip(label = "Reposted", selected = isReposted, onClick = { isReposted = !isReposted })
+                    StudioSelectableChip(label = "Liked", selected = isLiked, onClick = { isLiked = !isLiked })
+                    StudioSelectableChip(label = "Bookmarked", selected = isBookmarked, onClick = { isBookmarked = !isBookmarked })
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Expanded Post Detail Metrics Bar", fontSize = 12.sp)
-                    Switch(checked = showDetailMetrics, onCheckedChange = { showDetailMetrics = it })
-                }
+                StudioSwitchRow(
+                    title = "Expanded Post Detail Metrics Bar",
+                    checked = showDetailMetrics,
+                    onCheckedChange = { showDetailMetrics = it }
+                )
             }
         },
         confirmButton = {

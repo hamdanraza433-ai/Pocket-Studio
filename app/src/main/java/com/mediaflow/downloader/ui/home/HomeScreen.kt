@@ -88,6 +88,11 @@ import coil.compose.AsyncImage
 import com.mediaflow.downloader.data.model.DownloadItem
 import com.mediaflow.downloader.data.model.MediaType
 import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.MediaFrameDark
+import com.mediaflow.downloader.theme.NewsBrandCrimson
+import com.mediaflow.downloader.theme.StudioTerracotta
+import com.mediaflow.downloader.theme.TabularTelemetryStyle
+import com.mediaflow.downloader.theme.WhatsAppHeaderGreen
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.audio.AudioToolType
 import com.mediaflow.downloader.ui.components.MediaPreviewCard
@@ -693,7 +698,7 @@ fun HomeScreen(
                 title = "WhatsApp",
                 detail = "Chat · Status",
                 icon = Icons.AutoMirrored.Filled.Chat,
-                accent = Color(0xFF008069),
+                accent = WhatsAppHeaderGreen,
                 onClick = { onLaunchSpecificTool(4, "WA") }
             )
             StudioDeckChip(
@@ -707,14 +712,14 @@ fun HomeScreen(
                 title = "Press & News",
                 detail = "Front Page · TV",
                 icon = Icons.Default.Newspaper,
-                accent = Color(0xFFB91C1C),
+                accent = NewsBrandCrimson,
                 onClick = { onLaunchSpecificTool(4, "NEWS") }
             )
             StudioDeckChip(
                 title = "IG & TikTok",
                 detail = "Post · Reel · DM",
                 icon = Icons.Default.CameraAlt,
-                accent = Color(0xFFD97745),
+                accent = StudioTerracotta,
                 onClick = { onLaunchSpecificTool(4, "SOCIAL") }
             )
         }
@@ -955,7 +960,7 @@ private fun HomeRecentItemTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1.3f)
-                    .background(Color(0xFF141615))
+                    .background(MediaFrameDark)
             ) {
                 if (!item.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
