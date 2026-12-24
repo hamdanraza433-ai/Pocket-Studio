@@ -125,22 +125,22 @@ class MainActivity : ComponentActivity() {
                                 verticalArrangement = Arrangement.Center,
                                 modifier = Modifier.padding(24.dp)
                             ) {
-                                PocketStudioLogoMark(size = 68.dp)
+                                PocketStudioLogoMark(size = 84.dp)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "POCKET STUDIO",
+                                    text = "Pocket Studio",
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 1.6.sp,
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Download. Create. Transform.",
+                                    text = "Download · Edit · Create",
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        letterSpacing = 0.4.sp
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.5.sp
                                     )
                                 )
                             }

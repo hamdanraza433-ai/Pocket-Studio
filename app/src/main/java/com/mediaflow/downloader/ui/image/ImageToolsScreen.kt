@@ -251,12 +251,20 @@ private fun ImageToolGridCell(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = getToolIcon(tool.iconName),
-                    contentDescription = tool.title,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(18.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(DesignTokens.radiusSm)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = getToolIcon(tool.iconName),
+                        contentDescription = tool.title,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
                 if (tool.badge != null) {
                     Surface(shape = DesignTokens.radiusXs, color = MaterialTheme.colorScheme.primaryContainer) {
                         Text(

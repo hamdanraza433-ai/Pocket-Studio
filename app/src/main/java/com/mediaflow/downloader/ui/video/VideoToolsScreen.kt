@@ -422,14 +422,14 @@ fun VideoToolsScreen(
                         if (activeTool == VideoToolType.BATCH_STUDIO) viewModel.startBatchProcessing()
                         else viewModel.runActiveTool()
                     },
-                    shape = DesignTokens.radiusSm,
+                    shape = DesignTokens.radiusPill,
                     modifier = Modifier
                         .weight(2f)
                         .height(DesignTokens.controlHeight),
                     enabled = !isRunning
                 ) {
                     Text(
-                        text = if (isRunning) "Processing..." else "Run ${activeTool.title}",
+                        text = if (isRunning) "Processing..." else if (activeTool == VideoToolType.TRIM_CUT || activeTool == VideoToolType.CONVERT || activeTool == VideoToolType.COMPRESS) "Export ${activeTool.title}" else "Run ${activeTool.title}",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -613,12 +613,20 @@ private fun VideoToolGridCell(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = resolveToolIcon(tool.iconName),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(DesignTokens.radiusSm)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = resolveToolIcon(tool.iconName),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
                 if (tool.badge != null) {
                     Surface(
                         shape = DesignTokens.radiusXs,
@@ -814,14 +822,42 @@ fun VideoToolControls(
             val maxF = rawMax.toFloat()
 
             WorkstationPanel(contentPadding = 12.dp) {
+                // Start Time / End Time dual readout cards matching Video Editor reference
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SpecReadoutCell(label = "In Point", value = FormatUtils.formatDurationMs(safeStart), accent = MaterialTheme.colorScheme.primary)
-                    SpecReadoutCell(label = "Clip Length", value = FormatUtils.formatDurationMs(safeEnd - safeStart))
-                    SpecReadoutCell(label = "Out Point", value = FormatUtils.formatDurationMs(safeEnd), accent = MaterialTheme.colorScheme.secondary)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(DesignTokens.radiusSm)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("START TIME", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(FormatUtils.formatDurationMs(safeStart), style = TabularTelemetryStyle.copy(fontSize = 14.sp, color = MaterialTheme.colorScheme.primary))
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(DesignTokens.radiusSm)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("END TIME", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(FormatUtils.formatDurationMs(safeEnd), style = TabularTelemetryStyle.copy(fontSize = 14.sp, color = MaterialTheme.colorScheme.secondary))
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Selected duration: ${FormatUtils.formatDurationMs(safeEnd - safeStart)}",
+                    style = TabularTelemetryStyle.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 

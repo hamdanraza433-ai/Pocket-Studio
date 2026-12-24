@@ -2,44 +2,54 @@ package com.mediaflow.downloader.theme
 
 import androidx.compose.ui.graphics.Color
 
-// POCKET STUDIO Official Brand Palette
-val StudioPine = Color(0xFF176B58)         // Primary Light: Deep Pocket Pine
-val StudioPineBright = Color(0xFF2BA387)   // Primary Dark: Readable Balanced Emerald-Pine
-val StudioTerracotta = Color(0xFFD97745)   // Secondary Light: Precision Studio Terracotta
-val StudioAmberWarm = Color(0xFFE38A5B)    // Secondary Dark: Soft Sandstone Terracotta
-val StudioCobalt = Color(0xFF2B59C3)       // Tertiary Light: Crisp Inspector Cobalt
-val StudioSkyMuted = Color(0xFF5C8AE6)     // Tertiary Dark: Muted Ink Blue
-val StudioCrimson = Color(0xFFB91C1C)      // Error Light: Editorial Crimson
-val StudioRoseMuted = Color(0xFFF87171)    // Error Dark: Soft Coral Red
+// POCKET STUDIO Emerald & Mint Brand Palette
+val EmeraldDeep = Color(0xFF047857)         // Primary Light: Deep Emerald Green
+val EmeraldBright = Color(0xFF10B981)       // Primary Accent: Crisp Emerald
+val MintFresh = Color(0xFF34D399)           // Primary Dark / CTA: Fresh Mint Green
+val MintGlow = Color(0xFF4ADE80)            // Active highlight / Progress Mint
+val MintSoftLight = Color(0xFFDCFCE7)       // Light Mode soft mint surface highlight
+val MintSoftDark = Color(0xFF112A1F)        // Dark Mode deep emerald-tinted surface
 
-// Light Workstation Surfaces (#F5F3EE base + #FFFFFF panels + #E6E3DC hairlines)
-val LightBackground = Color(0xFFF5F3EE)
+val StudioGold = Color(0xFFF59E0B)          // Premium badge / Crown accent
+val StudioCobalt = Color(0xFF2563EB)        // Tertiary Inspector Cobalt
+val StudioSkyMuted = Color(0xFF60A5FA)      // Tertiary Dark Blue
+val StudioCrimson = Color(0xFFDC2626)       // Error Light
+val StudioRoseMuted = Color(0xFFF87171)     // Error Dark
+
+// Legacy compatibility aliases mapped to Emerald/Mint system
+val StudioPine = EmeraldDeep
+val StudioPineBright = MintFresh
+val StudioTerracotta = MintFresh
+val StudioAmberWarm = StudioGold
+
+// Light Mode Surfaces (Soft Neutral White + Crisp Elevated Cards + Subtle Borders)
+val LightBackground = Color(0xFFF6F9F7)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceElevated = Color(0xFFECE9E2)
-val LightSurfaceHighlight = Color(0xFFE2DFD6)
-val LightBorder = Color(0xFFD5D1C8)
-val LightBorderSubtle = Color(0xFFE6E3DC)
-val LightOnBackground = Color(0xFF191B19)
-val LightOnSurface = Color(0xFF191B19)
-val LightOnSurfaceVariant = Color(0xFF5E615B) // >5.7:1 WCAG AA on #F5F3EE and #FFFFFF
+val LightSurfaceElevated = Color(0xFFEEF4F0)
+val LightSurfaceHighlight = Color(0xFFE3ECE6)
+val LightBorder = Color(0xFFD0DDD6)
+val LightBorderSubtle = Color(0xFFE2EBE6)
+val LightOnBackground = Color(0xFF0F1914)
+val LightOnSurface = Color(0xFF111C16)
+val LightOnSurfaceVariant = Color(0xFF52635A)
 
-// Dark Workstation Surfaces (Obsidian Charcoal — zero blue cast, crisp hairlines)
-val DarkBackground = Color(0xFF111312)
-val DarkSurface = Color(0xFF181B19)
-val DarkSurfaceElevated = Color(0xFF202421)
-val DarkSurfaceHighlight = Color(0xFF292E2B)
-val DarkBorder = Color(0xFF3A413D)
-val DarkBorderSubtle = Color(0xFF2D3330)
-val DarkOnBackground = Color(0xFFF2F0EC)
-val DarkOnSurface = Color(0xFFECEAE5)
-val DarkOnSurfaceVariant = Color(0xFF9EA29A)
+// Dark Mode Surfaces (Deep Charcoal / Near Black + Subtle Charcoal Surfaces)
+val DarkBackground = Color(0xFF0B100D)
+val DarkSurface = Color(0xFF121A15)
+val DarkSurfaceElevated = Color(0xFF18231D)
+val DarkSurfaceHighlight = Color(0xFF202E26)
+val DarkBorder = Color(0xFF2E4237)
+val DarkBorderSubtle = Color(0xFF223129)
+val DarkOnBackground = Color(0xFFF1F7F4)
+val DarkOnSurface = Color(0xFFECF3EF)
+val DarkOnSurfaceVariant = Color(0xFF96ADA1)
 
 // Semantic Media & Studio Surface Tokens
-val MediaFrameDark = Color(0xFF141615)
-val CheckerLightA = Color(0xFFE7E4DC)
-val CheckerLightB = Color(0xFFF6F4EE)
-val CheckerDarkA = Color(0xFF1D211F)
-val CheckerDarkB = Color(0xFF262B28)
+val MediaFrameDark = Color(0xFF0F1612)
+val CheckerLightA = Color(0xFFE5ECE8)
+val CheckerLightB = Color(0xFFF6FAF7)
+val CheckerDarkA = Color(0xFF17211C)
+val CheckerDarkB = Color(0xFF202D26)
 
 // Platform Accent Tokens for Mockup Studio CTAs & Accents
 val WhatsAppBrandGreen = Color(0xFF00A884)

@@ -95,8 +95,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material.icons.filled.WorkspacePremium
 import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.StudioGold
 import com.mediaflow.downloader.ui.components.PocketStudioLogoMark
+import com.mediaflow.downloader.ui.components.StudioSelectableChip
 import com.mediaflow.downloader.ui.components.WorkstationSectionHeader
 import com.mediaflow.downloader.util.FormatUtils
 
@@ -183,17 +186,71 @@ fun SettingsScreen(
             title = "Settings"
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Pocket Studio Workstation Banner Card (matching reference profile header)
+        Card(
+            shape = DesignTokens.radiusMd,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+            border = androidx.compose.foundation.BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PocketStudioLogoMark(size = 46.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Pocket Studio",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Default.WorkspacePremium,
+                            contentDescription = "Pro",
+                            tint = StudioGold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        text = "Offline Media Toolkit · Zero Telemetry",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // 2. APPEARANCE
         SettingsGroup(title = "APPEARANCE") {
             SettingsClickableItem(
                 icon = Icons.Default.Palette,
                 title = "App Theme",
-                subtitle = appTheme,
+                subtitle = "Switch between System Default, Light, and Dark modes",
                 badge = if (appTheme == "System Default") "Adaptive" else appTheme,
                 onClick = { showThemeDialog = true }
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("System Default" to "System", "Light" to "Light", "Dark" to "Dark").forEach { (prefVal, label) ->
+                    StudioSelectableChip(
+                        label = label,
+                        selected = appTheme == prefVal,
+                        onClick = { viewModel.setAppTheme(prefVal) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 SettingsDivider()
@@ -581,12 +638,21 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column {
+                    val pkgInfo = remember {
+                        try {
+                            context.packageManager.getPackageInfo(context.packageName, 0)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    val verName = pkgInfo?.versionName ?: "1.2.1"
+                    val verCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo?.longVersionCode ?: 4L else 4L
                     Text(
                         text = "Pocket Studio",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "Download. Create. Transform. • v1.2.0 (Build 3)",
+                        text = "Download. Create. Transform. · v$verName (Build $verCode)",
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }

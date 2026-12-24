@@ -1,5 +1,7 @@
 package com.mediaflow.downloader.ui.downloads
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -24,7 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
@@ -33,13 +37,12 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,7 +72,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mediaflow.downloader.data.model.DownloadStatus
 import com.mediaflow.downloader.theme.DesignTokens
-import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.components.DownloadItemCard
 import com.mediaflow.downloader.ui.components.MediaPreviewCard
 import com.mediaflow.downloader.ui.components.PlatformBadge
@@ -77,7 +80,6 @@ import com.mediaflow.downloader.ui.components.StudioTabStrip
 import com.mediaflow.downloader.ui.components.WorkstationEmptyState
 import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
 import com.mediaflow.downloader.ui.components.WorkstationPanel
-import com.mediaflow.downloader.ui.components.WorkstationSectionHeader
 import com.mediaflow.downloader.ui.home.AnalyzeUiState
 import com.mediaflow.downloader.ui.home.HomeViewModel
 import com.mediaflow.downloader.util.MediaStoreUtils
@@ -86,7 +88,8 @@ import com.mediaflow.downloader.util.MediaStoreUtils
 fun DownloadsScreen(
     modifier: Modifier = Modifier,
     viewModel: DownloadsViewModel = viewModel(),
-    homeViewModel: HomeViewModel? = null
+    homeViewModel: HomeViewModel? = null,
+    onBackClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -103,7 +106,6 @@ fun DownloadsScreen(
             item.status == DownloadStatus.PAUSED ||
             activeProgress.containsKey(item.id)
     }
-    val pausedCount = activeItems.count { it.status == DownloadStatus.PAUSED }
     val completedItems = downloads.filter { item ->
         item.status == DownloadStatus.COMPLETED && !activeProgress.containsKey(item.id)
     }
@@ -118,79 +120,76 @@ fun DownloadsScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Workstation Header
-        WorkstationSectionHeader(
-            eyebrow = "Transfer Queue",
-            title = "Download Manager",
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (homeViewModel != null) {
-                        OutlinedButton(
-                            onClick = { showUrlBar = !showUrlBar },
-                            shape = DesignTokens.radiusSm,
-                            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outline),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                            modifier = Modifier.height(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (showUrlBar) Icons.Default.Close else Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (showUrlBar) "Close" else "New URL", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-
-                    if (completedItems.isNotEmpty() || failedItems.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(DesignTokens.radiusSm)
-                                .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
-                                .clickable { showClearDialog = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteSweep,
-                                contentDescription = "Clear History",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Compact Status & Destination Bar
+        // Top App Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "${activeItems.size} queued • $pausedCount paused • ${completedItems.size} done",
-                style = TabularTelemetryStyle.copy(
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(13.dp))
-                Spacer(modifier = Modifier.width(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                if (onBackClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(DesignTokens.radiusSm)
+                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable(onClick = onBackClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
                 Text(
-                    text = storageDest,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    text = "Download Manager",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (homeViewModel != null) {
+                    OutlinedButton(
+                        onClick = { showUrlBar = !showUrlBar },
+                        shape = DesignTokens.radiusPill,
+                        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outline),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showUrlBar) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(if (showUrlBar) "Close" else "Add URL", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                if (completedItems.isNotEmpty() || failedItems.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(DesignTokens.radiusSm)
+                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable { showClearDialog = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteSweep,
+                            contentDescription = "Clear History",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Collapsible New URL Panel
         if (homeViewModel != null) {
@@ -300,7 +299,7 @@ fun DownloadsScreen(
             }
         }
 
-        // Queue Filter Strip
+        // Queue Filter Pills (Active / Completed / Failed)
         StudioTabStrip(
             items = listOf(
                 StudioTabItem(0, "Active", badge = activeItems.size.toString()),
@@ -313,135 +312,119 @@ fun DownloadsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        when (selectedTab) {
-            0 -> {
-                if (activeItems.isEmpty()) {
-                    WorkstationEmptyState(
-                        icon = Icons.Default.CloudDownload,
-                        title = "Queue is clear",
-                        description = "Paste a URL on Home or tap + New URL above to track active speed, size, and pause/resume transfers.",
-                        actionLabel = if (homeViewModel != null) "Add Download URL" else null,
-                        onAction = if (homeViewModel != null) { { showUrlBar = true } } else null
-                    )
-                } else {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val hasDownloading = activeItems.any { it.status == DownloadStatus.DOWNLOADING || activeProgress.containsKey(it.id) }
-                            val hasPaused = activeItems.any { it.status == DownloadStatus.PAUSED }
-
-                            if (hasDownloading) {
-                                OutlinedButton(
-                                    onClick = { viewModel.pauseAll() },
-                                    shape = DesignTokens.radiusSm,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(30.dp)
-                                ) {
-                                    Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(13.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Pause All", style = MaterialTheme.typography.labelSmall)
-                                }
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
-
-                            if (hasPaused) {
-                                OutlinedButton(
-                                    onClick = { viewModel.resumeAll() },
-                                    shape = DesignTokens.radiusSm,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(30.dp)
-                                ) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(13.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Resume All", style = MaterialTheme.typography.labelSmall)
-                                }
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
-
-                            OutlinedButton(
-                                onClick = { viewModel.cancelAll() },
-                                shape = DesignTokens.radiusSm,
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                modifier = Modifier.height(30.dp)
+        Box(modifier = Modifier.weight(1f)) {
+            when (selectedTab) {
+                0 -> {
+                    if (activeItems.isEmpty()) {
+                        WorkstationEmptyState(
+                            icon = Icons.Default.CloudDownload,
+                            title = "Queue is clear",
+                            description = "Paste a link on Home or tap Add URL above to start downloading.",
+                            actionLabel = if (homeViewModel != null) "Add Download URL" else null,
+                            onAction = if (homeViewModel != null) { { showUrlBar = true } } else null
+                        )
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(13.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Cancel All", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+                                val hasDownloading = activeItems.any { it.status == DownloadStatus.DOWNLOADING || activeProgress.containsKey(it.id) }
+                                val hasPaused = activeItems.any { it.status == DownloadStatus.PAUSED }
 
-                        LazyColumn(
-                            contentPadding = PaddingValues(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(activeItems, key = { it.id }) { item ->
-                                val live = activeProgress[item.id]
-                                DownloadItemCard(
-                                    item = item,
-                                    liveProgress = live,
-                                    onOpenClick = {
-                                        item.localUri?.let { uri ->
-                                            MediaStoreUtils.openMediaFile(
-                                                context,
-                                                uri,
-                                                MediaStoreUtils.getMimeTypeForFileName(item.fileName)
-                                            )
-                                        }
-                                    },
-                                    onShareClick = {
-                                        item.localUri?.let { uri ->
-                                            MediaStoreUtils.shareMediaFile(
-                                                context,
-                                                uri,
-                                                MediaStoreUtils.getMimeTypeForFileName(item.fileName),
-                                                item.title
-                                            )
-                                        }
-                                    },
-                                    onDeleteClick = { viewModel.deleteDownload(item) },
-                                    onCancelClick = { viewModel.cancelDownload(item.id) },
-                                    onRetryClick = { viewModel.retryDownload(item) },
-                                    onPauseClick = { viewModel.pauseDownload(item.id) },
-                                    onResumeClick = { viewModel.resumeDownload(item.id) },
-                                    onOpenFolderClick = {
-                                        item.localUri?.let { uri ->
-                                            MediaStoreUtils.openFolderForMedia(context, uri)
-                                        }
+                                if (hasDownloading) {
+                                    OutlinedButton(
+                                        onClick = { viewModel.pauseAll() },
+                                        shape = DesignTokens.radiusPill,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(13.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Pause All", style = MaterialTheme.typography.labelSmall)
                                     }
-                                )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                }
+
+                                if (hasPaused) {
+                                    OutlinedButton(
+                                        onClick = { viewModel.resumeAll() },
+                                        shape = DesignTokens.radiusPill,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(13.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Resume All", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                }
+
+                                OutlinedButton(
+                                    onClick = { viewModel.cancelAll() },
+                                    shape = DesignTokens.radiusPill,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(30.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(13.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Cancel All", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+
+                            LazyColumn(
+                                contentPadding = PaddingValues(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(activeItems, key = { it.id }) { item ->
+                                    val live = activeProgress[item.id]
+                                    DownloadItemCard(
+                                        item = item,
+                                        liveProgress = live,
+                                        onOpenClick = {
+                                            item.localUri?.let { uri ->
+                                                MediaStoreUtils.openMediaFile(
+                                                    context,
+                                                    uri,
+                                                    MediaStoreUtils.getMimeTypeForFileName(item.fileName)
+                                                )
+                                            }
+                                        },
+                                        onShareClick = {
+                                            item.localUri?.let { uri ->
+                                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = MediaStoreUtils.getMimeTypeForFileName(item.fileName)
+                                                    putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                }
+                                                context.startActivity(Intent.createChooser(shareIntent, "Share ${item.title}"))
+                                            }
+                                        },
+                                        onDeleteClick = { viewModel.deleteDownload(item) },
+                                        onCancelClick = { viewModel.cancelDownload(item.id) },
+                                        onRetryClick = { viewModel.retryDownload(item) },
+                                        onPauseClick = { viewModel.pauseDownload(item.id) },
+                                        onResumeClick = { viewModel.resumeDownload(item.id) }
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            1 -> {
-                if (completedItems.isEmpty()) {
-                    WorkstationEmptyState(
-                        icon = Icons.Default.DownloadDone,
-                        title = "No completed transfers",
-                        description = "Finished media downloads appear here with quick Play, Share, and Folder shortcuts."
-                    )
-                } else {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(onClick = { viewModel.clearCompleted(deleteFiles = false) }) {
-                                Text("Clear History Records", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-
+                1 -> {
+                    if (completedItems.isEmpty()) {
+                        WorkstationEmptyState(
+                            icon = Icons.Default.DownloadDone,
+                            title = "No completed downloads",
+                            description = "Finished videos, audio tracks, and images appear here and in Media Library."
+                        )
+                    } else {
                         LazyColumn(
-                            contentPadding = PaddingValues(bottom = 16.dp),
+                            contentPadding = PaddingValues(bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(completedItems, key = { it.id }) { item ->
@@ -459,51 +442,41 @@ fun DownloadsScreen(
                                     },
                                     onShareClick = {
                                         item.localUri?.let { uri ->
-                                            MediaStoreUtils.shareMediaFile(
-                                                context,
-                                                uri,
-                                                MediaStoreUtils.getMimeTypeForFileName(item.fileName),
-                                                item.title
-                                            )
+                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = MediaStoreUtils.getMimeTypeForFileName(item.fileName)
+                                                putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(Intent.createChooser(shareIntent, "Share ${item.title}"))
+                                        }
+                                    },
+                                    onOpenFolderClick = {
+                                        val uri = item.localUri
+                                        if (!uri.isNullOrBlank()) {
+                                            MediaStoreUtils.openFolderForMedia(context, uri)
+                                        } else {
+                                            Toast.makeText(context, "Saved in: $storageDest", Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                     onDeleteClick = { viewModel.deleteDownload(item) },
-                                    onCancelClick = { viewModel.cancelDownload(item.id) },
-                                    onRetryClick = { viewModel.retryDownload(item) },
-                                    onOpenFolderClick = {
-                                        item.localUri?.let { uri ->
-                                            MediaStoreUtils.openFolderForMedia(context, uri)
-                                        }
-                                    }
+                                    onCancelClick = {},
+                                    onRetryClick = { viewModel.retryDownload(item) }
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            2 -> {
-                if (failedItems.isEmpty()) {
-                    WorkstationEmptyState(
-                        icon = Icons.Default.CheckCircle,
-                        title = "No failed transfers",
-                        description = "All previous transfers finished cleanly or have been cleared."
-                    )
-                } else {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(onClick = { viewModel.clearFailed() }) {
-                                Text("Clear Failed List", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-
+                else -> {
+                    if (failedItems.isEmpty()) {
+                        WorkstationEmptyState(
+                            icon = Icons.Default.ErrorOutline,
+                            title = "No failed transfers",
+                            description = "Interrupted or cancelled downloads appear here with one-tap retry."
+                        )
+                    } else {
                         LazyColumn(
-                            contentPadding = PaddingValues(bottom = 16.dp),
+                            contentPadding = PaddingValues(bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(failedItems, key = { it.id }) { item ->
@@ -513,12 +486,58 @@ fun DownloadsScreen(
                                     onOpenClick = {},
                                     onShareClick = {},
                                     onDeleteClick = { viewModel.deleteDownload(item) },
-                                    onCancelClick = { viewModel.cancelDownload(item.id) },
+                                    onCancelClick = {},
                                     onRetryClick = { viewModel.retryDownload(item) }
                                 )
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Bottom Library Info Strip (matching Emerald/Mint reference banner)
+        Surface(
+            shape = DesignTokens.radiusMd,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Downloads are saved in Pocket Studio Library",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                    Text(
+                        text = storageDest,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -538,7 +557,7 @@ fun DownloadsScreen(
                         viewModel.clearFailed()
                         showClearDialog = false
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text("Clear Records", fontWeight = FontWeight.Bold)
                 }

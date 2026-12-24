@@ -17,18 +17,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.AutoAwesomeMosaic
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +35,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,8 +60,8 @@ import com.mediaflow.downloader.ui.tools.MediaToolsScreen
 
 enum class AppTab(val title: String) {
     HOME("Home"),
-    DOWNLOADER("Queue"),
-    TOOLS("Studio"),
+    TOOLS("Tools"),
+    STUDIO("Studio"),
     LIBRARY("Library"),
     SETTINGS("Settings")
 }
@@ -81,13 +78,14 @@ fun MainNavigation(
     homeViewModel: HomeViewModel = viewModel()
 ) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    var showDownloadManager by rememberSaveable { mutableStateOf(false) }
     var selectedToolsTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedStudioTab by rememberSaveable { mutableIntStateOf(3) }
     var selectedToolHint by rememberSaveable { mutableStateOf<String?>(null) }
-    val activeProgress by homeViewModel.activeProgress.collectAsState()
-    val activeCount = activeProgress.size
 
     LaunchedEffect(initialSharedUrl) {
         if (!initialSharedUrl.isNullOrBlank()) {
+            showDownloadManager = false
             currentTab = AppTab.HOME
             homeViewModel.onUrlChanged(initialSharedUrl)
             homeViewModel.analyzeUrl()
@@ -97,9 +95,9 @@ fun MainNavigation(
     val destinations = remember {
         listOf(
             NavDest(AppTab.HOME, Icons.Filled.Home, Icons.Outlined.Home),
-            NavDest(AppTab.DOWNLOADER, Icons.Filled.CloudDownload, Icons.Outlined.CloudDownload),
-            NavDest(AppTab.TOOLS, Icons.Filled.GridView, Icons.Outlined.GridView),
-            NavDest(AppTab.LIBRARY, Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary),
+            NavDest(AppTab.TOOLS, Icons.Filled.ContentCut, Icons.Outlined.ContentCut),
+            NavDest(AppTab.STUDIO, Icons.Filled.AutoAwesomeMosaic, Icons.Outlined.AutoAwesomeMosaic),
+            NavDest(AppTab.LIBRARY, Icons.Filled.Folder, Icons.Outlined.Folder),
             NavDest(AppTab.SETTINGS, Icons.Filled.Settings, Icons.Outlined.Settings)
         )
     }
@@ -121,13 +119,13 @@ fun MainNavigation(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
+                            .height(62.dp)
                             .padding(horizontal = 6.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         destinations.forEach { dest ->
-                            val selected = currentTab == dest.tab
+                            val selected = !showDownloadManager && currentTab == dest.tab
                             val tint = if (selected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -141,6 +139,7 @@ fun MainNavigation(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
                                         onClick = {
+                                            showDownloadManager = false
                                             selectedToolHint = null
                                             currentTab = dest.tab
                                         }
@@ -149,45 +148,24 @@ fun MainNavigation(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                // Crisp top active bar indicator
                                 Box(
                                     modifier = Modifier
-                                        .width(if (selected) 24.dp else 0.dp)
-                                        .height(2.dp)
-                                        .clip(DesignTokens.radiusXs)
+                                        .width(if (selected) 26.dp else 0.dp)
+                                        .height(2.5.dp)
+                                        .clip(DesignTokens.radiusPill)
                                         .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                if (dest.tab == AppTab.DOWNLOADER && activeCount > 0) {
-                                    BadgedBox(
-                                        badge = {
-                                            Badge(
-                                                containerColor = MaterialTheme.colorScheme.secondary,
-                                                contentColor = MaterialTheme.colorScheme.onSecondary
-                                            ) {
-                                                Text(text = activeCount.toString(), fontSize = 9.sp)
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.tab.title,
-                                            tint = tint,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.tab.title,
-                                        tint = tint,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Icon(
+                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                    contentDescription = dest.tab.title,
+                                    tint = tint,
+                                    modifier = Modifier.size(21.dp)
+                                )
                                 Spacer(modifier = Modifier.height(3.dp))
                                 Text(
                                     text = dest.tab.title,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = tint
                                 )
@@ -198,47 +176,76 @@ fun MainNavigation(
             }
         }
     ) { innerPadding ->
+        val routeScreen: Any = if (showDownloadManager) "DOWNLOAD_MANAGER" else currentTab
         Crossfade(
-            targetState = currentTab,
+            targetState = routeScreen,
             label = "tab_crossfade",
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        ) { tab ->
-            when (tab) {
-                AppTab.HOME -> {
-                    HomeScreen(
-                        onNavigateToDownloader = { currentTab = AppTab.DOWNLOADER },
-                        onNavigateToTools = { targetTab ->
-                            selectedToolHint = null
-                            selectedToolsTab = targetTab
-                            currentTab = AppTab.TOOLS
-                        },
-                        onLaunchSpecificTool = { targetTab, toolKey ->
-                            selectedToolsTab = targetTab
-                            selectedToolHint = toolKey
-                            currentTab = AppTab.TOOLS
-                        },
-                        onNavigateToLibrary = { currentTab = AppTab.LIBRARY },
-                        onNavigateToSettings = { currentTab = AppTab.SETTINGS },
-                        viewModel = homeViewModel
+        ) { target ->
+            when (target) {
+                "DOWNLOAD_MANAGER" -> {
+                    DownloadsScreen(
+                        homeViewModel = homeViewModel,
+                        onBackClick = { showDownloadManager = false }
                     )
                 }
-                AppTab.DOWNLOADER -> {
-                    DownloadsScreen(
-                        homeViewModel = homeViewModel
+                AppTab.HOME -> {
+                    HomeScreen(
+                        onNavigateToDownloader = { showDownloadManager = true },
+                        onNavigateToTools = { targetTab ->
+                            showDownloadManager = false
+                            selectedToolHint = null
+                            if (targetTab >= 3) {
+                                selectedStudioTab = targetTab
+                                currentTab = AppTab.STUDIO
+                            } else {
+                                selectedToolsTab = targetTab
+                                currentTab = AppTab.TOOLS
+                            }
+                        },
+                        onLaunchSpecificTool = { targetTab, toolKey ->
+                            showDownloadManager = false
+                            selectedToolHint = toolKey
+                            if (targetTab >= 3) {
+                                selectedStudioTab = targetTab
+                                currentTab = AppTab.STUDIO
+                            } else {
+                                selectedToolsTab = targetTab
+                                currentTab = AppTab.TOOLS
+                            }
+                        },
+                        onNavigateToLibrary = {
+                            showDownloadManager = false
+                            currentTab = AppTab.LIBRARY
+                        },
+                        onNavigateToSettings = {
+                            showDownloadManager = false
+                            currentTab = AppTab.SETTINGS
+                        },
+                        viewModel = homeViewModel
                     )
                 }
                 AppTab.TOOLS -> {
                     MediaToolsScreen(
                         initialTab = selectedToolsTab,
+                        studioOnly = false,
+                        launchToolKey = selectedToolHint,
+                        onLaunchKeyConsumed = { selectedToolHint = null }
+                    )
+                }
+                AppTab.STUDIO -> {
+                    MediaToolsScreen(
+                        initialTab = selectedStudioTab,
+                        studioOnly = true,
                         launchToolKey = selectedToolHint,
                         onLaunchKeyConsumed = { selectedToolHint = null }
                     )
                 }
                 AppTab.LIBRARY -> {
                     LibraryScreen(
-                        onNavigateToDownloader = { currentTab = AppTab.DOWNLOADER }
+                        onNavigateToDownloader = { showDownloadManager = true }
                     )
                 }
                 AppTab.SETTINGS -> {

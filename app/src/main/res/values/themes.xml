@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_bg_light">#F5F3EE</color>
-    <color name="splash_bg_dark">#111312</color>
+    <color name="splash_bg_light">#F6F9F7</color>
+    <color name="splash_bg_dark">#0B100D</color>
 
     <style name="Theme.PocketStudio" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_background</item>

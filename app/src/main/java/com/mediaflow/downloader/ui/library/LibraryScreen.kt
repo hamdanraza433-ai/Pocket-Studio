@@ -107,6 +107,7 @@ fun LibraryScreen(
     val filterFavoritesOnly by viewModel.filterFavoritesOnly.collectAsState()
 
     var showSortMenu by remember { mutableStateOf(false) }
+    var showSearchBar by remember { mutableStateOf(false) }
     var itemToDelete by remember { mutableStateOf<DownloadItem?>(null) }
     var deletePhysicalFile by remember { mutableStateOf(true) }
     var itemForDetails by remember { mutableStateOf<DownloadItem?>(null) }
@@ -117,14 +118,21 @@ fun LibraryScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         WorkstationSectionHeader(
-            eyebrow = "Saved Assets",
-            title = "Media Library",
+            eyebrow = "${items.size} Saved Assets",
+            title = "My Library",
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     IconToolbarBtn(
+                        icon = Icons.Default.Search,
+                        contentDescription = "Search Library",
+                        tint = if (showSearchBar || searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = { showSearchBar = !showSearchBar }
+                    )
+
+                    IconToolbarBtn(
                         icon = if (filterFavoritesOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = "Filter Favorites",
-                        tint = if (filterFavoritesOnly) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (filterFavoritesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = { viewModel.toggleFilterFavorites() }
                     )
 
@@ -168,43 +176,34 @@ fun LibraryScreen(
             }
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = "${items.size} file(s) • Sorted by ${sortOrder.displayName}",
-            style = TabularTelemetryStyle.copy(
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        )
-
         Spacer(modifier = Modifier.height(10.dp))
 
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { viewModel.onSearchQueryChanged(it) },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search by title, filename or platform...", style = MaterialTheme.typography.bodySmall) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.onSearchQueryChanged("") }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
+        if (showSearchBar || searchQuery.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { viewModel.onSearchQueryChanged(it) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
+                placeholder = { Text("Search by title, filename or platform...", style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
+                        }
                     }
-                }
-            },
-            singleLine = true,
-            shape = DesignTokens.radiusMd,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                },
+                singleLine = true,
+                shape = DesignTokens.radiusPill,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                )
             )
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
+        }
 
         StudioTabStrip(
             items = LibraryCategory.values().mapIndexed { idx, cat ->
@@ -225,7 +224,7 @@ fun LibraryScreen(
                 } else {
                     "Downloaded videos, audio tracks, images, and exported studio creations appear here."
                 },
-                actionLabel = if (!filterFavoritesOnly) "Go to Queue" else "Show All Media",
+                actionLabel = if (!filterFavoritesOnly) "Open Download Manager" else "Show All Media",
                 onAction = {
                     if (filterFavoritesOnly) viewModel.toggleFilterFavorites()
                     else onNavigateToDownloader()
@@ -233,7 +232,7 @@ fun LibraryScreen(
             )
         } else if (viewMode == LibraryViewMode.GRID) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -408,7 +407,7 @@ fun LibraryGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.3f)
+                    .aspectRatio(1f)
                     .background(MediaFrameDark)
             ) {
                 if (!item.thumbnailUrl.isNullOrBlank()) {

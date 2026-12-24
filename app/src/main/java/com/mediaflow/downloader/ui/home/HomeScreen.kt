@@ -2,7 +2,6 @@ package com.mediaflow.downloader.ui.home
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Environment
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -20,16 +19,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -39,32 +37,31 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.Gif
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -76,11 +73,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -90,19 +91,18 @@ import com.mediaflow.downloader.data.model.MediaType
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MediaFrameDark
 import com.mediaflow.downloader.theme.NewsBrandCrimson
-import com.mediaflow.downloader.theme.StudioTerracotta
+import com.mediaflow.downloader.theme.SocialBrandRose
+import com.mediaflow.downloader.theme.StudioGold
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
-import com.mediaflow.downloader.theme.WhatsAppHeaderGreen
-import com.mediaflow.downloader.theme.TabularTelemetryStyle
+import com.mediaflow.downloader.theme.WhatsAppBrandGreen
 import com.mediaflow.downloader.ui.audio.AudioToolType
 import com.mediaflow.downloader.ui.components.MediaPreviewCard
 import com.mediaflow.downloader.ui.components.PlatformBadge
 import com.mediaflow.downloader.ui.components.PocketStudioLogoMark
-import com.mediaflow.downloader.ui.components.SpecReadoutCell
 import com.mediaflow.downloader.ui.components.SupportedPlatformsBar
+import com.mediaflow.downloader.ui.components.WorkstationEmptyState
 import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
 import com.mediaflow.downloader.ui.components.WorkstationPanel
-import com.mediaflow.downloader.ui.components.WorkstationSectionHeader
 import com.mediaflow.downloader.ui.image.ImageToolType
 import com.mediaflow.downloader.ui.video.VideoToolType
 import com.mediaflow.downloader.util.FormatUtils
@@ -135,6 +135,8 @@ fun HomeScreen(
     val activeProgress by viewModel.activeProgress.collectAsState()
     val activeCount = activeProgress.size
 
+    var showMorePlatforms by remember { mutableStateOf(false) }
+    var showSearchSheet by remember { mutableStateOf(false) }
     var workstationSearch by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -150,15 +152,15 @@ fun HomeScreen(
                 VideoToolType.entries
                     .filter { it.title.contains(q, ignoreCase = true) || it.description.contains(q, ignoreCase = true) }
                     .take(4)
-                    .forEach { add(HomeSearchHit(it.title, "Video Suite", 0, it.name)) }
+                    .forEach { add(HomeSearchHit(it.title, "Video Tools", 0, it.name)) }
                 ImageToolType.entries
                     .filter { it.title.contains(q, ignoreCase = true) || it.description.contains(q, ignoreCase = true) }
                     .take(4)
-                    .forEach { add(HomeSearchHit(it.title, "Image Studio", 1, it.name)) }
+                    .forEach { add(HomeSearchHit(it.title, "Image Tools", 1, it.name)) }
                 AudioToolType.entries
                     .filter { it.title.contains(q, ignoreCase = true) || it.description.contains(q, ignoreCase = true) }
                     .take(4)
-                    .forEach { add(HomeSearchHit(it.title, "Audio Lab", 2, it.name)) }
+                    .forEach { add(HomeSearchHit(it.title, "Audio Tools", 2, it.name)) }
                 val studios = listOf(
                     Triple("Sticker & GIF Studio", "Stickers", 3 to null),
                     Triple("WhatsApp Chat & Status Mockup", "Mockup Studio", 4 to "WA"),
@@ -180,16 +182,9 @@ fun HomeScreen(
         }.take(4)
     }
 
-    val storageInfo = remember {
-        try {
-            val stat = Environment.getDataDirectory()
-            val total = stat.totalSpace
-            val free = stat.freeSpace
-            val used = total - free
-            Triple(used, free, total)
-        } catch (_: Exception) {
-            Triple(0L, 0L, 0L)
-        }
+    val readClipboard: () -> String? = {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
     }
 
     Column(
@@ -198,211 +193,174 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // 1. POCKET STUDIO Masthead Header
+        // 1. Branded Header Bar (Pocket Studio + Pro Badge + Queue + Search + Settings)
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PocketStudioLogoMark(size = 34.dp)
+                PocketStudioLogoMark(size = 32.dp)
                 Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "POCKET STUDIO",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.8.sp,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    )
-                    Text(
-                        text = "Download. Create. Transform.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)) {
+                            append("Pocket ")
+                        }
+                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)) {
+                            append("Studio")
+                        }
+                    },
+                    fontSize = 18.sp
+                )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (activeCount > 0) {
-                    Surface(
-                        shape = DesignTokens.radiusSm,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .clip(DesignTokens.radiusSm)
-                            .clickable(onClick = onNavigateToDownloader)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Active Queue Shortcut Pill
+                Surface(
+                    shape = DesignTokens.radiusPill,
+                    color = if (activeCount > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        DesignTokens.hairline,
+                        if (activeCount > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier
+                        .clip(DesignTokens.radiusPill)
+                        .clickable(onClick = onNavigateToDownloader)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        if (activeCount > 0) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(11.dp),
-                                strokeWidth = 1.8.dp,
+                                modifier = Modifier.size(12.dp),
+                                strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "$activeCount active",
-                                style = TabularTelemetryStyle.copy(
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                text = "$activeCount",
+                                style = TabularTelemetryStyle.copy(fontSize = 11.5.sp, color = MaterialTheme.colorScheme.primary)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.CloudDownload,
+                                contentDescription = "Download Manager",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
                 }
 
+                // Pro Edition Indicator
+                Icon(
+                    imageVector = Icons.Default.WorkspacePremium,
+                    contentDescription = "Pocket Studio Pro",
+                    tint = StudioGold,
+                    modifier = Modifier.size(20.dp)
+                )
+
+                // Quick Search Toggle
+                IconButton(
+                    onClick = { showSearchSheet = !showSearchSheet },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Search tools & files",
+                        tint = if (showSearchSheet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                // Settings Shortcut
                 if (onNavigateToSettings != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(DesignTokens.radiusSm)
-                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .clickable(onClick = onNavigateToSettings),
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = onNavigateToSettings,
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Settings",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
         }
 
-        // 2. Global Workstation Search
-        OutlinedTextField(
-            value = workstationSearch,
-            onValueChange = { workstationSearch = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text(
-                    text = "Search 72 tools, mockup studios, or saved media...",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            },
-            trailingIcon = {
-                if (workstationSearch.isNotEmpty()) {
-                    IconButton(onClick = { workstationSearch = "" }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Clear, contentDescription = "Clear search", modifier = Modifier.size(16.dp))
-                    }
-                }
-            },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium,
-            shape = DesignTokens.radiusMd,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            )
-        )
-
-        // Search Results Panel
-        AnimatedVisibility(visible = workstationSearch.isNotBlank()) {
-            WorkstationPanel(
-                modifier = Modifier.padding(top = 8.dp),
-                contentPadding = 10.dp
-            ) {
-                if (searchHits.isEmpty() && matchingFiles.isEmpty()) {
-                    Text(
-                        text = "No matching tools or files for \"$workstationSearch\"",
-                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                } else {
-                    if (searchHits.isNotEmpty()) {
-                        Text(
-                            text = "TOOLS & STUDIOS",
-                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        searchHits.forEachIndexed { idx, hit ->
-                            if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        workstationSearch = ""
-                                        onLaunchSpecificTool(hit.tabIndex, hit.toolKey)
-                                    }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = hit.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = hit.category,
-                                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                )
+        // Collapsible Quick Search
+        AnimatedVisibility(visible = showSearchSheet) {
+            Column(modifier = Modifier.padding(top = 10.dp)) {
+                OutlinedTextField(
+                    value = workstationSearch,
+                    onValueChange = { workstationSearch = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Search 72 media tools, studios, or files...", style = MaterialTheme.typography.bodySmall) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = {
+                        if (workstationSearch.isNotEmpty()) {
+                            IconButton(onClick = { workstationSearch = "" }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
                             }
                         }
-                    }
+                    },
+                    singleLine = true,
+                    shape = DesignTokens.radiusMd,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
+                )
 
-                    if (matchingFiles.isNotEmpty()) {
-                        if (searchHits.isNotEmpty()) Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "SAVED MEDIA",
-                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.secondary)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        matchingFiles.forEachIndexed { idx, item ->
-                            if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        item.localUri?.let {
-                                            MediaStoreUtils.openMediaFile(
-                                                context,
-                                                it,
-                                                MediaStoreUtils.getMimeTypeForFileName(item.fileName)
-                                            )
+                if (workstationSearch.isNotBlank()) {
+                    WorkstationPanel(modifier = Modifier.padding(top = 8.dp), contentPadding = 10.dp) {
+                        if (searchHits.isEmpty() && matchingFiles.isEmpty()) {
+                            Text(
+                                text = "No matching tools or files for \"$workstationSearch\"",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            )
+                        } else {
+                            searchHits.forEachIndexed { idx, hit ->
+                                if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            workstationSearch = ""
+                                            showSearchSheet = false
+                                            onLaunchSpecificTool(hit.tabIndex, hit.toolKey)
                                         }
-                                    }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = FormatUtils.formatFileSize(item.totalBytes),
-                                    style = TabularTelemetryStyle.copy(
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                )
+                                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(hit.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                                    Text(hit.category, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary))
+                                }
+                            }
+                            matchingFiles.forEach { item ->
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            item.localUri?.let {
+                                                MediaStoreUtils.openMediaFile(context, it, MediaStoreUtils.getMimeTypeForFileName(item.fileName))
+                                            }
+                                        }
+                                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(item.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(FormatUtils.formatFileSize(item.totalBytes), style = TabularTelemetryStyle.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                                }
                             }
                         }
                     }
@@ -412,175 +370,215 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 3. Clipboard Banner (if URL detected)
-        AnimatedVisibility(
-            visible = clipboardUrl != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
+        // 2. Hero Welcome & Focal Downloader Section
+        Surface(
+            shape = DesignTokens.radiusLg,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            clipboardUrl?.let { detected ->
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Create More\nWith Pocket Studio",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 25.sp
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Download · Edit · Share",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                    PocketStudioLogoMark(size = 54.dp)
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Prominent Pill Downloader Bar (Focal Point)
                 Surface(
-                    shape = DesignTokens.radiusMd,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                    border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    shape = DesignTokens.radiusPill,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        DesignTokens.hairline,
+                        if (urlInput.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 10.dp)
+                        .height(DesignTokens.inputHeight)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 14.dp, end = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Link,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "CLIPBOARD URL",
-                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary)
-                            )
-                            Text(
-                                text = detected,
-                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Button(
-                            onClick = { viewModel.useClipboardUrl() },
-                            shape = DesignTokens.radiusSm,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                            modifier = Modifier.height(30.dp)
+
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            Text("Load", style = MaterialTheme.typography.labelSmall)
+                            if (urlInput.isEmpty()) {
+                                Text(
+                                    text = "Paste video or media link...",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = urlInput,
+                                onValueChange = { viewModel.onUrlChanged(it) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
-                        IconButton(onClick = { viewModel.dismissClipboardBanner() }, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Clear, contentDescription = "Dismiss", modifier = Modifier.size(14.dp))
-                        }
-                    }
-                }
-            }
-        }
 
-        // 4. Media Intake & Downloader Workbench
-        WorkstationPanel(
-            borderColor = if (urlInput.isNotBlank()) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-            else MaterialTheme.colorScheme.outlineVariant,
-            contentPadding = 12.dp
-        ) {
-            WorkstationSectionHeader(
-                eyebrow = "Media Intake",
-                title = "Downloader",
-                trailing = {
-                    detectionResult?.let { PlatformBadge(platform = it.platform) }
-                }
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = urlInput,
-                onValueChange = { viewModel.onUrlChanged(it) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        text = "Paste YouTube, Instagram, TikTok, X, Reddit, or direct URL",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Link,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
                         if (urlInput.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onUrlChanged("") }, modifier = Modifier.size(30.dp)) {
+                            IconButton(
+                                onClick = { viewModel.onUrlChanged("") },
+                                modifier = Modifier.size(30.dp)
+                            ) {
                                 Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
                             }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    val clip = readClipboard()
+                                    if (!clip.isNullOrBlank()) {
+                                        viewModel.pasteFromClipboard(clip)
+                                    } else {
+                                        Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentPaste,
+                                    contentDescription = "Paste",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
-                        OutlinedButton(
-                            onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                                if (!clip.isNullOrBlank()) {
-                                    viewModel.pasteFromClipboard(clip)
-                                } else {
-                                    Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            shape = DesignTokens.radiusSm,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.height(30.dp)
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        // Crisp Emerald Arrow Submit CTA
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (urlInput.isNotBlank()) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
+                                )
+                                .clickable(enabled = analyzeState !is AnalyzeUiState.Loading) {
+                                    if (urlInput.isNotBlank()) {
+                                        viewModel.analyzeUrl()
+                                    } else {
+                                        val clip = readClipboard()
+                                        if (!clip.isNullOrBlank()) {
+                                            viewModel.pasteFromClipboard(clip)
+                                            viewModel.analyzeUrl()
+                                        } else {
+                                            Toast.makeText(context, "Paste a media link first", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Paste", style = MaterialTheme.typography.labelSmall)
+                            if (analyzeState is AnalyzeUiState.Loading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = "Analyze & Download",
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
-                },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = DesignTokens.radiusSm,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                )
-            )
+                }
 
-            Spacer(modifier = Modifier.height(10.dp))
+                if (detectionResult != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    detectionResult?.let { PlatformBadge(platform = it.platform) }
+                }
 
-            Button(
-                onClick = { viewModel.analyzeUrl() },
-                enabled = urlInput.isNotBlank() && analyzeState !is AnalyzeUiState.Loading,
-                shape = DesignTokens.radiusSm,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(DesignTokens.controlHeight),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                if (analyzeState is AnalyzeUiState.Loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Extracting streams...", style = MaterialTheme.typography.labelLarge)
-                } else {
-                    Icon(imageVector = Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Analyze & Download", style = MaterialTheme.typography.labelLarge)
+                // Auto-detected Clipboard Banner
+                AnimatedVisibility(visible = clipboardUrl != null && urlInput.isBlank()) {
+                    clipboardUrl?.let { detected ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                                .clip(DesignTokens.radiusSm)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), DesignTokens.radiusSm)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Copied link: $detected",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { viewModel.useClipboardUrl() },
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                                modifier = Modifier.height(28.dp)
+                            ) {
+                                Text("Paste", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                            IconButton(onClick = { viewModel.dismissClipboardBanner() }, modifier = Modifier.size(24.dp)) {
+                                Icon(Icons.Default.Clear, contentDescription = "Dismiss", modifier = Modifier.size(14.dp))
+                            }
+                        }
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            SupportedPlatformsBar()
         }
 
-        // Analysis State Feedback
+        // Extraction Feedback (Preview Card or Error)
         when (val state = analyzeState) {
             is AnalyzeUiState.Idle -> {}
             is AnalyzeUiState.Loading -> {
                 Spacer(modifier = Modifier.height(10.dp))
-                WorkstationPanel(contentPadding = 16.dp) {
+                WorkstationPanel(contentPadding = 14.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Resolving media streams and quality formats...",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Text("Extracting available streams...", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -600,240 +598,102 @@ fun HomeScreen(
                 WorkstationErrorBanner(
                     title = "Extraction Failed",
                     message = state.message,
-                    actionLabel = "Retry Extraction",
+                    actionLabel = "Retry",
                     onRetry = { viewModel.analyzeUrl() }
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // 5. Creative Workspaces (Structured 3-Column Split Workstation Index — not repetitive cards)
-        WorkstationSectionHeader(
-            eyebrow = "72 Offline Utilities",
-            title = "Processing Workspaces",
-            trailing = {
-                TextButton(
-                    onClick = { onNavigateToTools(0) },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text("All Suites", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Surface(
-            shape = DesignTokens.radiusMd,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                WorkspaceColumnCell(
-                    icon = Icons.Default.Videocam,
-                    title = "Video",
-                    count = "22",
-                    tags = "Trim · Compress",
-                    accent = MaterialTheme.colorScheme.primary,
-                    onClick = { onNavigateToTools(0) },
-                    modifier = Modifier.weight(1f)
-                )
-                VerticalDivider(
-                    modifier = Modifier.height(92.dp),
-                    thickness = DesignTokens.hairline,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                WorkspaceColumnCell(
-                    icon = Icons.Default.Audiotrack,
-                    title = "Audio",
-                    count = "28",
-                    tags = "EQ · Denoise",
-                    accent = MaterialTheme.colorScheme.secondary,
-                    onClick = { onNavigateToTools(2) },
-                    modifier = Modifier.weight(1f)
-                )
-                VerticalDivider(
-                    modifier = Modifier.height(92.dp),
-                    thickness = DesignTokens.hairline,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                WorkspaceColumnCell(
-                    icon = Icons.Default.Image,
-                    title = "Image",
-                    count = "22",
-                    tags = "AI BG · Resize",
-                    accent = MaterialTheme.colorScheme.tertiary,
-                    onClick = { onNavigateToTools(1) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 6. Sticker & Mockup Studios Horizontal Deck
-        WorkstationSectionHeader(
-            eyebrow = "Generators",
-            title = "Sticker & Mockup Studios"
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StudioDeckChip(
-                title = "Sticker Studio",
-                detail = "GIF · WA · TG",
-                icon = Icons.Default.Gif,
-                accent = MaterialTheme.colorScheme.secondary,
-                onClick = { onLaunchSpecificTool(3, null) }
-            )
-            StudioDeckChip(
-                title = "WhatsApp",
-                detail = "Chat · Status",
-                icon = Icons.AutoMirrored.Filled.Chat,
-                accent = WhatsAppHeaderGreen,
-                onClick = { onLaunchSpecificTool(4, "WA") }
-            )
-            StudioDeckChip(
-                title = "X / Twitter",
-                detail = "Post · Thread",
-                icon = Icons.Default.AlternateEmail,
-                accent = MaterialTheme.colorScheme.onBackground,
-                onClick = { onLaunchSpecificTool(4, "X") }
-            )
-            StudioDeckChip(
-                title = "Press & News",
-                detail = "Front Page · TV",
-                icon = Icons.Default.Newspaper,
-                accent = NewsBrandCrimson,
-                onClick = { onLaunchSpecificTool(4, "NEWS") }
-            )
-            StudioDeckChip(
-                title = "IG & TikTok",
-                detail = "Post · Reel · DM",
-                icon = Icons.Default.CameraAlt,
-                accent = StudioTerracotta,
-                onClick = { onLaunchSpecificTool(4, "SOCIAL") }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 7. Queue, Library & Storage Telemetry Row
+        // 3. Platform Quick Shortcuts Row (YouTube, TikTok, Instagram, More)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            WorkstationPanel(
-                modifier = Modifier.weight(1f),
-                onClick = onNavigateToDownloader,
-                contentPadding = 12.dp
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Download Manager", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                Text(
-                    text = if (activeCount > 0) "$activeCount active in queue" else "Queue idle",
-                    style = TabularTelemetryStyle.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-            }
-
-            WorkstationPanel(
-                modifier = Modifier.weight(1f),
-                onClick = onNavigateToLibrary,
-                contentPadding = 12.dp
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.FolderCopy, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Media Library", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                Text(
-                    text = "${recentDownloads.size} saved items",
-                    style = TabularTelemetryStyle.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        val (used, free, total) = storageInfo
-        if (total > 0L) {
-            val usedPct = (used.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-            WorkstationPanel(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                contentPadding = 12.dp
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("STORAGE", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SpecReadoutCell(label = "Free", value = FormatUtils.formatFileSize(free), accent = MaterialTheme.colorScheme.primary)
-                        SpecReadoutCell(label = "Used", value = FormatUtils.formatFileSize(used))
-                        SpecReadoutCell(label = "Total", value = FormatUtils.formatFileSize(total))
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { usedPct },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(DesignTokens.radiusXs),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.outlineVariant
-                )
-            }
-        }
-
-        // 8. Recent Download Activity
-        if (recentDownloads.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            WorkstationSectionHeader(
-                eyebrow = "Recent Activity",
-                title = "Latest Downloads",
-                trailing = {
-                    TextButton(
-                        onClick = onNavigateToLibrary,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text("Open Library", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+            PlatformQuickShortcut(
+                label = "YouTube",
+                icon = Icons.Default.PlayCircleFilled,
+                tint = Color(0xFFEF4444),
+                onClick = { Toast.makeText(context, "Paste any YouTube video or Shorts link above", Toast.LENGTH_SHORT).show() }
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+            PlatformQuickShortcut(
+                label = "TikTok",
+                icon = Icons.Default.Audiotrack,
+                tint = MaterialTheme.colorScheme.onBackground,
+                onClick = { Toast.makeText(context, "Paste any TikTok video or photo link above", Toast.LENGTH_SHORT).show() }
+            )
+            PlatformQuickShortcut(
+                label = "Instagram",
+                icon = Icons.Default.CameraAlt,
+                tint = Color(0xFFE1306C),
+                onClick = { Toast.makeText(context, "Paste Reels, posts, carousels, or /share/ links", Toast.LENGTH_SHORT).show() }
+            )
+            PlatformQuickShortcut(
+                label = "More",
+                icon = Icons.Default.MoreHoriz,
+                tint = MaterialTheme.colorScheme.primary,
+                onClick = { showMorePlatforms = !showMorePlatforms }
+            )
+        }
+
+        AnimatedVisibility(visible = showMorePlatforms) {
+            Box(modifier = Modifier.padding(top = 10.dp)) {
+                SupportedPlatformsBar()
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // 4. Recent Downloads Section (with See All -> Download Manager)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Recent Downloads",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            Row(
+                modifier = Modifier
+                    .clip(DesignTokens.radiusXs)
+                    .clickable(onClick = onNavigateToDownloader)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(recentDownloads.take(8)) { item ->
-                    HomeRecentItemTile(
+                Text(
+                    text = "See All",
+                    style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.primary)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (recentDownloads.isEmpty()) {
+            WorkstationEmptyState(
+                icon = Icons.Default.CloudDownload,
+                title = "No downloads yet",
+                description = "Paste a video, audio, or image link above to save media directly to your library.",
+                actionLabel = "Open Download Manager",
+                onAction = onNavigateToDownloader
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                recentDownloads.take(3).forEach { item ->
+                    RecentDownloadCompactRow(
                         item = item,
-                        onClick = {
+                        onOpen = {
                             item.localUri?.let {
-                                MediaStoreUtils.openMediaFile(
-                                    context,
-                                    it,
-                                    MediaStoreUtils.getMimeTypeForFileName(item.fileName)
-                                )
+                                MediaStoreUtils.openMediaFile(context, it, MediaStoreUtils.getMimeTypeForFileName(item.fileName))
                             }
                         }
                     )
@@ -841,126 +701,147 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-    }
-}
+        Spacer(modifier = Modifier.height(18.dp))
 
-@Composable
-private fun WorkspaceColumnCell(
-    icon: ImageVector,
-    title: String,
-    count: String,
-    tags: String,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 12.dp)
-    ) {
+        // 5. Quick Access to Tools & Studios
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
             Text(
-                text = count,
-                style = TabularTelemetryStyle.copy(
-                    fontSize = 11.sp,
-                    color = accent
-                )
+                text = "Quick Tools & Studios",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            TextButton(
+                onClick = { onNavigateToTools(0) },
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                modifier = Modifier.height(28.dp)
+            ) {
+                Text("72 Tools", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickWorkspaceButton(
+                title = "Video",
+                subtitle = "22 tools",
+                icon = Icons.Default.Videocam,
+                onClick = { onNavigateToTools(0) },
+                modifier = Modifier.weight(1f)
+            )
+            QuickWorkspaceButton(
+                title = "Audio",
+                subtitle = "28 tools",
+                icon = Icons.Default.Audiotrack,
+                onClick = { onNavigateToTools(2) },
+                modifier = Modifier.weight(1f)
+            )
+            QuickWorkspaceButton(
+                title = "Image",
+                subtitle = "22 tools",
+                icon = Icons.Default.Image,
+                onClick = { onNavigateToTools(1) },
+                modifier = Modifier.weight(1f)
             )
         }
+
         Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StudioQuickPill("Sticker Studio", Icons.Default.Gif, MaterialTheme.colorScheme.primary) {
+                onLaunchSpecificTool(3, null)
+            }
+            StudioQuickPill("WhatsApp", Icons.AutoMirrored.Filled.Chat, WhatsAppBrandGreen) {
+                onLaunchSpecificTool(4, "WA")
+            }
+            StudioQuickPill("X / Twitter", Icons.Default.AlternateEmail, MaterialTheme.colorScheme.onBackground) {
+                onLaunchSpecificTool(4, "X")
+            }
+            StudioQuickPill("News", Icons.Default.Newspaper, NewsBrandCrimson) {
+                onLaunchSpecificTool(4, "NEWS")
+            }
+            StudioQuickPill("IG & TikTok", Icons.Default.CameraAlt, SocialBrandRose) {
+                onLaunchSpecificTool(4, "SOCIAL")
+            }
+            StudioQuickPill("Library", Icons.Default.VideoLibrary, MaterialTheme.colorScheme.primary) {
+                onNavigateToLibrary()
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun PlatformQuickShortcut(
+    label: String,
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(DesignTokens.radiusSm)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(DesignTokens.radiusMd)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusMd),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Spacer(modifier = Modifier.height(5.dp))
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = tags,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 10.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+            maxLines = 1
         )
     }
 }
 
 @Composable
-private fun StudioDeckChip(
-    title: String,
-    detail: String,
-    icon: ImageVector,
-    accent: Color,
-    onClick: () -> Unit
+private fun RecentDownloadCompactRow(
+    item: DownloadItem,
+    onOpen: () -> Unit
 ) {
     Surface(
         shape = DesignTokens.radiusMd,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
-            .width(142.dp)
+            .fillMaxWidth()
             .clip(DesignTokens.radiusMd)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onOpen)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 modifier = Modifier
-                    .width(3.dp)
-                    .height(54.dp)
-                    .background(accent)
-            )
-            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = detail,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 10.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeRecentItemTile(
-    item: DownloadItem,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .width(126.dp)
-            .clip(DesignTokens.radiusSm)
-            .clickable(onClick = onClick),
-        shape = DesignTokens.radiusSm,
-        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1.3f)
-                    .background(MediaFrameDark)
+                    .size(48.dp)
+                    .clip(DesignTokens.radiusSm)
+                    .background(MediaFrameDark),
+                contentAlignment = Alignment.Center
             ) {
                 if (!item.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -970,43 +851,122 @@ private fun HomeRecentItemTile(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = when (item.fileType) {
-                                MediaType.VIDEO -> Icons.Default.Videocam
-                                MediaType.AUDIO -> Icons.Default.Audiotrack
-                                MediaType.IMAGE -> Icons.Default.Image
-                            },
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.65f),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = DesignTokens.radiusXs,
-                    color = Color.Black.copy(alpha = 0.72f),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                ) {
-                    Text(
-                        text = FormatUtils.formatFileSize(item.totalBytes),
-                        style = TabularTelemetryStyle.copy(fontSize = 9.sp, color = Color.White),
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    Icon(
+                        imageVector = when (item.fileType) {
+                            MediaType.VIDEO -> Icons.Default.Videocam
+                            MediaType.AUDIO -> Icons.Default.Audiotrack
+                            MediaType.IMAGE -> Icons.Default.Image
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
+                    text = item.title.ifBlank { item.fileName },
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "${FormatUtils.formatFileSize(item.totalBytes)} · ${item.platform.displayName}",
+                    style = TabularTelemetryStyle.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = "Open",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun QuickWorkspaceButton(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = DesignTokens.radiusMd,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .clip(DesignTokens.radiusMd)
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(DesignTokens.radiusSm)
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            Text(
+                text = subtitle,
+                style = TabularTelemetryStyle.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun StudioQuickPill(
+    label: String,
+    icon: ImageVector,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(DesignTokens.radiusPill)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusPill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(text = label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
     }
 }
