@@ -15,19 +15,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+// CapCut dark: pure black background, charcoal cards, bold white text,
+// electric cyan-teal primary with black on-primary.
 private val DarkColorScheme = darkColorScheme(
-    primary = MintFresh,
-    onPrimary = Color(0xFF042417),
-    primaryContainer = MintSoftDark,
-    onPrimaryContainer = Color(0xFFA7F3D0),
-    secondary = EmeraldBright,
-    onSecondary = Color(0xFF042417),
-    secondaryContainer = Color(0xFF163528),
-    onSecondaryContainer = Color(0xFFD1FAE5),
-    tertiary = StudioSkyMuted,
+    primary = CapCutCyan,
+    onPrimary = CapCutOnAccent,
+    primaryContainer = CapCutCyanContainer,
+    onPrimaryContainer = CapCutOnCyanContainer,
+    secondary = CapCutBlue,
+    onSecondary = CapCutOnAccent,
+    secondaryContainer = Color(0xFF0A2A3D),
+    onSecondaryContainer = Color(0xFFBDEBFF),
+    tertiary = CategoryPurple,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFF172540),
-    onTertiaryContainer = Color(0xFFD6E4FF),
+    tertiaryContainer = Color(0xFF2E1A52),
+    onTertiaryContainer = Color(0xFFE4D6FF),
     error = StudioRoseMuted,
     onError = Color(0xFF3B0808),
     errorContainer = Color(0xFF471616),
@@ -38,28 +40,37 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceElevated,
     onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceContainerLowest = DarkBackground,
+    surfaceTint = Color.Transparent,
+    inverseSurface = CapCutWhite,
+    inverseOnSurface = CapCutBlack,
+    inversePrimary = CapCutCyanLight,
+    surfaceDim = CapCutBlack,
+    surfaceBright = DarkSurfaceHighlight,
+    surfaceContainerLowest = CapCutBlack,
     surfaceContainerLow = DarkSurface,
     surfaceContainer = DarkSurface,
     surfaceContainerHigh = DarkSurfaceElevated,
     surfaceContainerHighest = DarkSurfaceHighlight,
     outline = DarkBorder,
-    outlineVariant = DarkBorderSubtle
+    outlineVariant = DarkBorderSubtle,
+    scrim = Color.Black
 )
 
+// Clean light variant: white cards on soft grey, same cyan-teal hue deepened
+// for contrast. The theme toggle keeps working exactly as before.
 private val LightColorScheme = lightColorScheme(
-    primary = EmeraldDeep,
+    primary = CapCutCyanLight,
     onPrimary = Color.White,
-    primaryContainer = MintSoftLight,
-    onPrimaryContainer = Color(0xFF064E3B),
-    secondary = EmeraldBright,
+    primaryContainer = CapCutCyanLightContainer,
+    onPrimaryContainer = CapCutOnCyanLightContainer,
+    secondary = Color(0xFF0284C7),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE6F7EE),
-    onSecondaryContainer = Color(0xFF065F46),
-    tertiary = StudioCobalt,
+    secondaryContainer = Color(0xFFDFF3FF),
+    onSecondaryContainer = Color(0xFF0C3A54),
+    tertiary = Color(0xFF7C3AED),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE2EAFB),
-    onTertiaryContainer = Color(0xFF193678),
+    tertiaryContainer = Color(0xFFEDE4FF),
+    onTertiaryContainer = Color(0xFF3B1470),
     error = StudioCrimson,
     onError = Color.White,
     errorContainer = Color(0xFFFEE2E2),
@@ -70,13 +81,20 @@ private val LightColorScheme = lightColorScheme(
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceElevated,
     onSurfaceVariant = LightOnSurfaceVariant,
+    surfaceTint = Color.Transparent,
+    inverseSurface = CapCutBlack,
+    inverseOnSurface = CapCutWhite,
+    inversePrimary = CapCutCyan,
+    surfaceDim = LightSurfaceElevated,
+    surfaceBright = LightSurface,
     surfaceContainerLowest = LightSurface,
     surfaceContainerLow = LightSurface,
     surfaceContainer = LightSurfaceElevated,
     surfaceContainerHigh = LightSurfaceElevated,
     surfaceContainerHighest = LightSurfaceHighlight,
     outline = LightBorder,
-    outlineVariant = LightBorderSubtle
+    outlineVariant = LightBorderSubtle,
+    scrim = Color.Black
 )
 
 @Composable
