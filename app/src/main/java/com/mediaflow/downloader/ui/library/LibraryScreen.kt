@@ -2,7 +2,6 @@ package com.mediaflow.downloader.ui.library
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,11 +24,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
@@ -47,13 +49,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +69,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,17 +85,20 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.mediaflow.downloader.data.model.DownloadItem
+import com.mediaflow.downloader.data.model.DownloadStatus
 import com.mediaflow.downloader.data.model.MediaType
+import com.mediaflow.downloader.data.model.Platform
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MediaFrameDark
-import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
 import com.mediaflow.downloader.ui.components.StudioTabItem
 import com.mediaflow.downloader.ui.components.StudioTabStrip
 import com.mediaflow.downloader.ui.components.WorkstationEmptyState
 import com.mediaflow.downloader.ui.components.WorkstationSectionHeader
+import com.mediaflow.downloader.ui.history.HistoryScreen
 import com.mediaflow.downloader.util.FormatUtils
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -111,9 +123,26 @@ fun LibraryScreen(
     var itemToDelete by remember { mutableStateOf<DownloadItem?>(null) }
     var deletePhysicalFile by remember { mutableStateOf(true) }
     var itemForDetails by remember { mutableStateOf<DownloadItem?>(null) }
+    // History is wired in as a section of Library (it had no nav entry).
+    var showHistory by remember { mutableStateOf(false) }
+    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    fun showSnack(message: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
-    Column(
+    Box(
         modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+    Column(
+        modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
@@ -178,6 +207,26 @@ fun LibraryScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = !showHistory,
+                onClick = { showHistory = false },
+                label = { Text("Library", fontWeight = FontWeight.Bold) },
+                modifier = Modifier.height(48.dp)
+            )
+            FilterChip(
+                selected = showHistory,
+                onClick = { showHistory = true },
+                label = { Text("History", fontWeight = FontWeight.Bold) },
+                modifier = Modifier.height(48.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (showHistory) {
+            HistoryScreen(modifier = Modifier.weight(1f).fillMaxWidth())
+        } else {
         if (showSearchBar || searchQuery.isNotEmpty()) {
             OutlinedTextField(
                 value = searchQuery,
@@ -189,7 +238,7 @@ fun LibraryScreen(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
                         }
                     }
@@ -232,19 +281,20 @@ fun LibraryScreen(
             )
         } else if (viewMode == LibraryViewMode.GRID) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
+                columns = GridCells.Adaptive(minSize = 110.dp),
+                state = gridState,
+                contentPadding = PaddingValues(bottom = 96.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 items(items, key = { it.id }) { item ->
                     val isFavorite = favoriteIds.contains(item.id)
                     LibraryGridCard(
                         item = item,
                         isFavorite = isFavorite,
-                        onOpen = { openMediaItem(context, item) },
-                        onShare = { shareMediaItem(context, item) },
+                        onOpen = { openMediaItem(context, item) { msg -> showSnack(msg) } },
+                        onShare = { shareMediaItem(context, item) { msg -> showSnack(msg) } },
                         onToggleFavorite = { viewModel.toggleFavorite(item.id) },
                         onShowDetails = { itemForDetails = item },
                         onDelete = { itemToDelete = item }
@@ -253,17 +303,18 @@ fun LibraryScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 24.dp),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 items(items, key = { it.id }) { item ->
                     val isFavorite = favoriteIds.contains(item.id)
                     LibraryListCard(
                         item = item,
                         isFavorite = isFavorite,
-                        onOpen = { openMediaItem(context, item) },
-                        onShare = { shareMediaItem(context, item) },
+                        onOpen = { openMediaItem(context, item) { msg -> showSnack(msg) } },
+                        onShare = { shareMediaItem(context, item) { msg -> showSnack(msg) } },
                         onToggleFavorite = { viewModel.toggleFavorite(item.id) },
                         onShowDetails = { itemForDetails = item },
                         onDelete = { itemToDelete = item }
@@ -271,6 +322,29 @@ fun LibraryScreen(
                 }
             }
         }
+        }
+    }
+
+    // FAB: start a new download (existing callback to Download Manager).
+    if (!showHistory) {
+        FloatingActionButton(
+            onClick = onNavigateToDownloader,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp)
+                .size(60.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "New download", modifier = Modifier.size(28.dp))
+        }
+    }
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    )
     }
 
     itemToDelete?.let { item ->
@@ -300,7 +374,7 @@ fun LibraryScreen(
                     onClick = {
                         viewModel.deleteItem(item, deletePhysicalFile)
                         itemToDelete = null
-                        Toast.makeText(context, "Deleted", Toast.LENGTH_SHORT).show()
+                        showSnack("Deleted")
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
@@ -346,7 +420,7 @@ fun LibraryScreen(
                     item.localUri?.let { path ->
                         Text(
                             text = path,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -371,7 +445,7 @@ private fun IconToolbarBtn(
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(48.dp)
             .clip(DesignTokens.radiusSm)
             .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
             .background(MaterialTheme.colorScheme.surface)
@@ -399,7 +473,7 @@ fun LibraryGridCard(
             .fillMaxWidth()
             .clip(DesignTokens.radiusMd)
             .clickable(onClick = onOpen),
-        shape = DesignTokens.radiusMd,
+        shape = DesignTokens.radiusLg,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -413,7 +487,7 @@ fun LibraryGridCard(
                 if (!item.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = item.thumbnailUrl,
-                        contentDescription = null,
+                        contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -427,7 +501,7 @@ fun LibraryGridCard(
                             },
                             contentDescription = null,
                             tint = Color.White.copy(alpha = 0.65f),
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(48.dp)
                         )
                     }
                 }
@@ -441,7 +515,7 @@ fun LibraryGridCard(
                 ) {
                     Text(
                         text = item.fileType.name,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -452,15 +526,44 @@ fun LibraryGridCard(
                     onClick = onToggleFavorite,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(2.dp)
-                        .size(30.dp)
+                        .size(48.dp)
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
+                        contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
                         tint = if (isFavorite) MaterialTheme.colorScheme.secondary else Color.White,
                         modifier = Modifier.size(16.dp)
                     )
+                }
+
+                // Progress ring for active items, when such data reaches Library
+                // (Library normally only lists completed items).
+                if (item.status == DownloadStatus.DOWNLOADING ||
+                    item.status == DownloadStatus.PAUSED ||
+                    item.status == DownloadStatus.QUEUED
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(52.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            progress = { item.progressFraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.size(44.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = Color.White.copy(alpha = 0.25f),
+                            strokeWidth = 4.dp
+                        )
+                        Text(
+                            text = "${item.progressPercent}%",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
 
                 Surface(
@@ -472,7 +575,7 @@ fun LibraryGridCard(
                 ) {
                     Text(
                         text = FormatUtils.formatFileSize(item.totalBytes),
-                        style = TabularTelemetryStyle.copy(fontSize = 9.5.sp, color = Color.White),
+                        style = TabularTelemetryStyle.copy(fontSize = 11.sp, color = Color.White),
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                     )
                 }
@@ -496,7 +599,7 @@ fun LibraryGridCard(
                     Text(
                         text = item.quality,
                         style = TabularTelemetryStyle.copy(
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
@@ -506,7 +609,7 @@ fun LibraryGridCard(
                     )
 
                     Box {
-                        IconButton(onClick = { showMenu = true }, modifier = Modifier.size(26.dp)) {
+                        IconButton(onClick = { showMenu = true }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Options", modifier = Modifier.size(15.dp))
                         }
 
@@ -575,7 +678,7 @@ fun LibraryListCard(
                 if (!item.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = item.thumbnailUrl,
-                        contentDescription = null,
+                        contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -615,21 +718,21 @@ fun LibraryListCard(
                 )
             }
 
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(30.dp)) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = null,
+                    contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
                     tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
             }
 
-            IconButton(onClick = onShare, modifier = Modifier.size(30.dp)) {
+            IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.Share, contentDescription = "Share", modifier = Modifier.size(16.dp))
             }
 
             Box {
-                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.MoreVert, contentDescription = "More", modifier = Modifier.size(16.dp))
                 }
 
@@ -650,10 +753,10 @@ fun LibraryListCard(
     }
 }
 
-private fun openMediaItem(context: android.content.Context, item: DownloadItem) {
+private fun openMediaItem(context: android.content.Context, item: DownloadItem, onError: (String) -> Unit) {
     val localUri = item.localUri
     if (localUri.isNullOrBlank()) {
-        Toast.makeText(context, "File path not available", Toast.LENGTH_SHORT).show()
+        onError("File path not available")
         return
     }
 
@@ -670,14 +773,14 @@ private fun openMediaItem(context: android.content.Context, item: DownloadItem) 
         }
         context.startActivity(intent)
     } catch (_: Exception) {
-        Toast.makeText(context, "No app available to open this file", Toast.LENGTH_SHORT).show()
+        onError("No app available to open this file")
     }
 }
 
-private fun shareMediaItem(context: android.content.Context, item: DownloadItem) {
+private fun shareMediaItem(context: android.content.Context, item: DownloadItem, onError: (String) -> Unit) {
     val localUri = item.localUri
     if (localUri.isNullOrBlank()) {
-        Toast.makeText(context, "File path not available", Toast.LENGTH_SHORT).show()
+        onError("File path not available")
         return
     }
 
@@ -695,6 +798,25 @@ private fun shareMediaItem(context: android.content.Context, item: DownloadItem)
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share ${item.title}"))
     } catch (_: Exception) {
-        Toast.makeText(context, "Error sharing media", Toast.LENGTH_SHORT).show()
+        onError("Error sharing media")
+    }
+}
+
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000, widthDp = 140)
+@Composable
+private fun LibraryGridCardPreview() {
+    MaterialTheme {
+        LibraryGridCard(
+            item = DownloadItem(
+                id = 1, originalUrl = "https://example.com/v", title = "Sample Video",
+                thumbnailUrl = null, platform = Platform.YOUTUBE, fileName = "sample.mp4",
+                fileType = MediaType.VIDEO, quality = "1080p", localUri = "content://sample",
+                status = DownloadStatus.COMPLETED, totalBytes = 12_000_000L,
+                downloadedBytes = 12_000_000L
+            ),
+            isFavorite = false,
+            onOpen = {}, onShare = {}, onToggleFavorite = {}, onShowDetails = {}, onDelete = {}
+        )
     }
 }
