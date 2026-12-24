@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,6 +73,7 @@ import com.mediaflow.downloader.data.model.DownloadStatus
 import com.mediaflow.downloader.data.model.MediaFormat
 import com.mediaflow.downloader.data.model.MediaInfo
 import com.mediaflow.downloader.data.model.MediaType
+import com.mediaflow.downloader.data.model.Platform
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.theme.MediaFrameDark
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
@@ -300,7 +303,7 @@ fun MediaPreviewCard(
                     shape = DesignTokens.radiusSm,
                     border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)),
                     contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.height(DesignTokens.compactControlHeight)
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
@@ -358,7 +361,7 @@ fun MediaPreviewCard(
                                 breakdown.items.forEach { selectedItemIds[it.index] = target }
                             },
                             contentPadding = PaddingValues(horizontal = DesignTokens.spaceSm, vertical = 2.dp),
-                            modifier = Modifier.height(28.dp)
+                            modifier = Modifier.height(48.dp)
                         ) {
                             Text(
                                 text = if (allSelected) "Deselect all" else "Select all",
@@ -375,7 +378,7 @@ fun MediaPreviewCard(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(DesignTokens.controlHeight),
+                            .height(52.dp),
                         shape = DesignTokens.radiusSm,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
@@ -401,7 +404,7 @@ fun MediaPreviewCard(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(DesignTokens.controlHeight),
+                                .height(52.dp),
                             shape = DesignTokens.radiusSm,
                             border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
                         ) {
@@ -449,8 +452,7 @@ fun MediaPreviewCard(
                                     Checkbox(
                                         checked = isChecked,
                                         onCheckedChange = { selectedItemIds[item.index] = it },
-                                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary),
-                                        modifier = Modifier.size(20.dp)
+                                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                                     )
 
                                     Spacer(modifier = Modifier.width(DesignTokens.spaceMd))
@@ -510,7 +512,7 @@ fun MediaPreviewCard(
                                         onClick = { onDownloadClick(itemSelectedFormat) },
                                         shape = DesignTokens.radiusSm,
                                         contentPadding = PaddingValues(horizontal = 10.dp),
-                                        modifier = Modifier.height(DesignTokens.compactControlHeight)
+                                        modifier = Modifier.height(48.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Download,
@@ -616,7 +618,7 @@ fun MediaPreviewCard(
                             ) {
                                 Icon(
                                     imageVector = if (isSelected) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = null,
+                                    contentDescription = if (isSelected) "Selected ${format.qualityLabel}" else "Select ${format.qualityLabel}",
                                     tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -642,7 +644,7 @@ fun MediaPreviewCard(
                                                 Text(
                                                     text = "AUDIO",
                                                     style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 9.sp,
+                                                        fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.primary
                                                     )
@@ -694,7 +696,7 @@ fun MediaPreviewCard(
                         enabled = selectedFormat != null,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(DesignTokens.controlHeight),
+                            .height(52.dp),
                         shape = DesignTokens.radiusSm,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
@@ -721,7 +723,7 @@ fun MediaPreviewCard(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(DesignTokens.controlHeight),
+                                .height(52.dp),
                             shape = DesignTokens.radiusSm,
                             border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
@@ -755,6 +757,7 @@ fun MediaPreviewCard(
                     .fillMaxWidth()
                     .clip(DesignTokens.radiusXs)
                     .clickable { showAdvancedOptions = !showAdvancedOptions }
+                    .heightIn(min = 48.dp)
                     .padding(vertical = DesignTokens.spaceXs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -869,7 +872,7 @@ fun MediaPreviewCard(
                                 Text(
                                     text = "Save location",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 )
@@ -888,7 +891,7 @@ fun MediaPreviewCard(
                         TextButton(
                             onClick = { folderPickerLauncher.launch(null) },
                             contentPadding = PaddingValues(horizontal = DesignTokens.spaceSm),
-                            modifier = Modifier.height(DesignTokens.compactControlHeight)
+                            modifier = Modifier.height(48.dp)
                         ) {
                             Text(
                                 text = "Change",
@@ -902,5 +905,33 @@ fun MediaPreviewCard(
                 }
             }
         }
+    }
+}
+
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun MediaPreviewCardPreview() {
+    MaterialTheme {
+        MediaPreviewCard(
+            mediaInfo = MediaInfo(
+                id = "preview", originalUrl = "https://example.com/v",
+                platform = Platform.YOUTUBE, title = "Sample Video Title",
+                author = "Sample Channel", durationSeconds = 125L,
+                formats = listOf(
+                    MediaFormat(
+                        id = "v1", qualityLabel = "1080p", mediaType = MediaType.VIDEO,
+                        container = "mp4", downloadUrl = "https://example.com/v.mp4",
+                        estimatedSizeBytes = 20_000_000L, resolution = "1920x1080"
+                    ),
+                    MediaFormat(
+                        id = "a1", qualityLabel = "128kbps", mediaType = MediaType.AUDIO,
+                        container = "mp3", downloadUrl = "https://example.com/a.mp3",
+                        estimatedSizeBytes = 3_000_000L
+                    )
+                )
+            ),
+            onDownloadClick = {}
+        )
     }
 }
