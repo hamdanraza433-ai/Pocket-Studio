@@ -37,7 +37,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // No debug-signing fallback: without keystore.properties the release
+            // build is unsigned rather than silently debug-signed. Debug builds
+            // are unaffected (they keep the default debug signing config).
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -1,5 +1,6 @@
 package com.mediaflow.downloader
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,13 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesomeMosaic
 import androidx.compose.material.icons.filled.ContentCut
@@ -40,16 +41,24 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mediaflow.downloader.theme.CapCutBlack
+import com.mediaflow.downloader.theme.CapCutCyan
+import com.mediaflow.downloader.theme.CapCutOnAccent
 import com.mediaflow.downloader.theme.DesignTokens
 import com.mediaflow.downloader.ui.downloads.DownloadsScreen
 import com.mediaflow.downloader.ui.home.HomeScreen
@@ -83,12 +92,27 @@ fun MainNavigation(
     var selectedStudioTab by rememberSaveable { mutableIntStateOf(3) }
     var selectedToolHint by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Retains each tab's saveable state (scroll positions, search text,
+    // selected sub-tabs, ...) while another tab is shown, instead of
+    // resetting the screen every time the user switches tabs.
+    val tabStateHolder = rememberSaveableStateHolder()
+
     LaunchedEffect(initialSharedUrl) {
         if (!initialSharedUrl.isNullOrBlank()) {
             showDownloadManager = false
             currentTab = AppTab.HOME
             homeViewModel.onUrlChanged(initialSharedUrl)
             homeViewModel.analyzeUrl()
+        }
+    }
+
+    // Back behavior: close the Download Manager overlay first, then return
+    // to Home from any other tab. Back on Home is left to the system (exit).
+    BackHandler(enabled = showDownloadManager || currentTab != AppTab.HOME) {
+        if (showDownloadManager) {
+            showDownloadManager = false
+        } else {
+            currentTab = AppTab.HOME
         }
     }
 
@@ -106,35 +130,41 @@ fun MainNavigation(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
+            // CapCut-style bar: always black, white icons, cyan active pill
+            // (also in light theme, where it anchors the bottom edge).
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                color = CapCutBlack,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.navigationBarsPadding()) {
                     HorizontalDivider(
                         thickness = DesignTokens.hairline,
-                        color = MaterialTheme.colorScheme.outlineVariant
+                        color = Color.White.copy(alpha = 0.12f)
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(62.dp)
-                            .padding(horizontal = 6.dp),
+                            .height(DesignTokens.bottomNavHeight)
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         destinations.forEach { dest ->
                             val selected = !showDownloadManager && currentTab == dest.tab
-                            val tint = if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                            val contentColor = when {
+                                selected -> CapCutOnAccent
+                                else -> Color.White.copy(alpha = 0.72f)
                             }
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(DesignTokens.radiusSm)
+                                    .fillMaxHeight()
+                                    .clip(DesignTokens.radiusPill)
+                                    .semantics {
+                                        role = Role.Tab
+                                        this.selected = selected
+                                    }
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -143,32 +173,32 @@ fun MainNavigation(
                                             selectedToolHint = null
                                             currentTab = dest.tab
                                         }
-                                    )
-                                    .padding(vertical = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
+                                Column(
                                     modifier = Modifier
-                                        .width(if (selected) 26.dp else 0.dp)
-                                        .height(2.5.dp)
                                         .clip(DesignTokens.radiusPill)
-                                        .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                )
-                                Spacer(modifier = Modifier.height(5.dp))
-                                Icon(
-                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = dest.tab.title,
-                                    tint = tint,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = dest.tab.title,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = tint
-                                )
+                                        .background(if (selected) CapCutCyan else Color.Transparent)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        contentDescription = dest.tab.title,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = dest.tab.title,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = contentColor,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -184,72 +214,76 @@ fun MainNavigation(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) { target ->
-            when (target) {
-                "DOWNLOAD_MANAGER" -> {
-                    DownloadsScreen(
-                        homeViewModel = homeViewModel,
-                        onBackClick = { showDownloadManager = false }
-                    )
-                }
-                AppTab.HOME -> {
-                    HomeScreen(
-                        onNavigateToDownloader = { showDownloadManager = true },
-                        onNavigateToTools = { targetTab ->
-                            showDownloadManager = false
-                            selectedToolHint = null
-                            if (targetTab >= 3) {
-                                selectedStudioTab = targetTab
-                                currentTab = AppTab.STUDIO
-                            } else {
-                                selectedToolsTab = targetTab
-                                currentTab = AppTab.TOOLS
-                            }
-                        },
-                        onLaunchSpecificTool = { targetTab, toolKey ->
-                            showDownloadManager = false
-                            selectedToolHint = toolKey
-                            if (targetTab >= 3) {
-                                selectedStudioTab = targetTab
-                                currentTab = AppTab.STUDIO
-                            } else {
-                                selectedToolsTab = targetTab
-                                currentTab = AppTab.TOOLS
-                            }
-                        },
-                        onNavigateToLibrary = {
-                            showDownloadManager = false
-                            currentTab = AppTab.LIBRARY
-                        },
-                        onNavigateToSettings = {
-                            showDownloadManager = false
-                            currentTab = AppTab.SETTINGS
-                        },
-                        viewModel = homeViewModel
-                    )
-                }
-                AppTab.TOOLS -> {
-                    MediaToolsScreen(
-                        initialTab = selectedToolsTab,
-                        studioOnly = false,
-                        launchToolKey = selectedToolHint,
-                        onLaunchKeyConsumed = { selectedToolHint = null }
-                    )
-                }
-                AppTab.STUDIO -> {
-                    MediaToolsScreen(
-                        initialTab = selectedStudioTab,
-                        studioOnly = true,
-                        launchToolKey = selectedToolHint,
-                        onLaunchKeyConsumed = { selectedToolHint = null }
-                    )
-                }
-                AppTab.LIBRARY -> {
-                    LibraryScreen(
-                        onNavigateToDownloader = { showDownloadManager = true }
-                    )
-                }
-                AppTab.SETTINGS -> {
-                    SettingsScreen()
+            // Each route keeps its own saveable-state bucket so returning to
+            // a tab restores scroll/state instead of starting over.
+            tabStateHolder.SaveableStateProvider(key = target.toString()) {
+                when (target) {
+                    "DOWNLOAD_MANAGER" -> {
+                        DownloadsScreen(
+                            homeViewModel = homeViewModel,
+                            onBackClick = { showDownloadManager = false }
+                        )
+                    }
+                    AppTab.HOME -> {
+                        HomeScreen(
+                            onNavigateToDownloader = { showDownloadManager = true },
+                            onNavigateToTools = { targetTab ->
+                                showDownloadManager = false
+                                selectedToolHint = null
+                                if (targetTab >= 3) {
+                                    selectedStudioTab = targetTab
+                                    currentTab = AppTab.STUDIO
+                                } else {
+                                    selectedToolsTab = targetTab
+                                    currentTab = AppTab.TOOLS
+                                }
+                            },
+                            onLaunchSpecificTool = { targetTab, toolKey ->
+                                showDownloadManager = false
+                                selectedToolHint = toolKey
+                                if (targetTab >= 3) {
+                                    selectedStudioTab = targetTab
+                                    currentTab = AppTab.STUDIO
+                                } else {
+                                    selectedToolsTab = targetTab
+                                    currentTab = AppTab.TOOLS
+                                }
+                            },
+                            onNavigateToLibrary = {
+                                showDownloadManager = false
+                                currentTab = AppTab.LIBRARY
+                            },
+                            onNavigateToSettings = {
+                                showDownloadManager = false
+                                currentTab = AppTab.SETTINGS
+                            },
+                            viewModel = homeViewModel
+                        )
+                    }
+                    AppTab.TOOLS -> {
+                        MediaToolsScreen(
+                            initialTab = selectedToolsTab,
+                            studioOnly = false,
+                            launchToolKey = selectedToolHint,
+                            onLaunchKeyConsumed = { selectedToolHint = null }
+                        )
+                    }
+                    AppTab.STUDIO -> {
+                        MediaToolsScreen(
+                            initialTab = selectedStudioTab,
+                            studioOnly = true,
+                            launchToolKey = selectedToolHint,
+                            onLaunchKeyConsumed = { selectedToolHint = null }
+                        )
+                    }
+                    AppTab.LIBRARY -> {
+                        LibraryScreen(
+                            onNavigateToDownloader = { showDownloadManager = true }
+                        )
+                    }
+                    AppTab.SETTINGS -> {
+                        SettingsScreen()
+                    }
                 }
             }
         }
