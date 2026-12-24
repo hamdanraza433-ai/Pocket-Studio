@@ -2,7 +2,6 @@ package com.mediaflow.downloader.ui.downloads
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -50,15 +49,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +87,7 @@ import com.mediaflow.downloader.ui.components.WorkstationPanel
 import com.mediaflow.downloader.ui.home.AnalyzeUiState
 import com.mediaflow.downloader.ui.home.HomeViewModel
 import com.mediaflow.downloader.util.MediaStoreUtils
+import kotlinx.coroutines.launch
 
 @Composable
 fun DownloadsScreen(
@@ -115,8 +120,72 @@ fun DownloadsScreen(
 
     val storageDest = remember { MediaStoreUtils.getStorageDisplayPath(context) }
 
-    Column(
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    fun showSnack(message: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    // Snackbar with Open action when a download newly completes while
+    // this screen is visible (initial list is not announced).
+    var seenCompletedIds by remember { mutableStateOf<Set<Long>?>(null) }
+    LaunchedEffect(completedItems.map { it.id }) {
+        val currentIds = completedItems.map { it.id }.toSet()
+        val previous = seenCompletedIds
+        seenCompletedIds = currentIds
+        if (previous != null) {
+            val newlyCompleted = completedItems.firstOrNull { it.id !in previous }
+            if (newlyCompleted != null) {
+                val result = snackbarHostState.showSnackbar(
+                    message = "Download complete: ${newlyCompleted.title.ifBlank { newlyCompleted.fileName }}",
+                    actionLabel = if (!newlyCompleted.localUri.isNullOrBlank()) "Open" else null,
+                    withDismissAction = true
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    newlyCompleted.localUri?.let { uri ->
+                        MediaStoreUtils.openMediaFile(
+                            context, uri,
+                            MediaStoreUtils.getMimeTypeForFileName(newlyCompleted.fileName)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Snackbar with Retry action when a download newly fails.
+    var seenFailedIds by remember { mutableStateOf<Set<Long>?>(null) }
+    LaunchedEffect(failedItems.map { it.id }) {
+        val currentIds = failedItems.map { it.id }.toSet()
+        val previous = seenFailedIds
+        seenFailedIds = currentIds
+        if (previous != null) {
+            val newlyFailed = failedItems.firstOrNull {
+                it.id !in previous && it.status == DownloadStatus.FAILED
+            }
+            if (newlyFailed != null) {
+                val result = snackbarHostState.showSnackbar(
+                    message = "Download failed: ${newlyFailed.title.ifBlank { newlyFailed.fileName }}",
+                    actionLabel = "Retry",
+                    withDismissAction = true
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.retryDownload(newlyFailed)
+                }
+            }
+        }
+    }
+
+    Box(
         modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+    Column(
+        modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
@@ -130,7 +199,7 @@ fun DownloadsScreen(
                 if (onBackClick != null) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(48.dp)
                             .clip(DesignTokens.radiusSm)
                             .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
                             .background(MaterialTheme.colorScheme.surface)
@@ -143,7 +212,7 @@ fun DownloadsScreen(
                 }
                 Text(
                     text = "Download Manager",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -156,7 +225,7 @@ fun DownloadsScreen(
                         shape = DesignTokens.radiusPill,
                         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outline),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(34.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Icon(
                             imageVector = if (showUrlBar) Icons.Default.Close else Icons.Default.Add,
@@ -171,7 +240,7 @@ fun DownloadsScreen(
                 if (completedItems.isNotEmpty() || failedItems.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(48.dp)
                             .clip(DesignTokens.radiusSm)
                             .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
                             .background(MaterialTheme.colorScheme.surface)
@@ -215,7 +284,7 @@ fun DownloadsScreen(
                         trailingIcon = {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
                                 if (urlInput.isNotEmpty()) {
-                                    IconButton(onClick = { homeViewModel.onUrlChanged("") }, modifier = Modifier.size(28.dp)) {
+                                    IconButton(onClick = { homeViewModel.onUrlChanged("") }, modifier = Modifier.size(48.dp)) {
                                         Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(15.dp))
                                     }
                                 }
@@ -225,12 +294,12 @@ fun DownloadsScreen(
                                         if (!clip.isNullOrBlank()) {
                                             homeViewModel.pasteFromClipboard(clip)
                                         } else {
-                                            Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                                            showSnack("Clipboard is empty")
                                         }
                                     },
                                     shape = DesignTokens.radiusSm,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(30.dp)
+                                    modifier = Modifier.height(48.dp)
                                 ) {
                                     Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(12.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -259,7 +328,7 @@ fun DownloadsScreen(
                         shape = DesignTokens.radiusSm,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(DesignTokens.compactControlHeight)
+                            .height(52.dp)
                     ) {
                         if (analyzeState is AnalyzeUiState.Loading) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
@@ -280,7 +349,7 @@ fun DownloadsScreen(
                                     homeViewModel.downloadFormat(st.mediaInfo, format)
                                     showUrlBar = false
                                     selectedTab = 0
-                                    Toast.makeText(context, "Added to queue", Toast.LENGTH_SHORT).show()
+                                    showSnack("Added to queue")
                                 }
                             )
                         }
@@ -340,7 +409,7 @@ fun DownloadsScreen(
                                         onClick = { viewModel.pauseAll() },
                                         shape = DesignTokens.radiusPill,
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                        modifier = Modifier.height(30.dp)
+                                        modifier = Modifier.height(48.dp)
                                     ) {
                                         Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(13.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -354,7 +423,7 @@ fun DownloadsScreen(
                                         onClick = { viewModel.resumeAll() },
                                         shape = DesignTokens.radiusPill,
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                        modifier = Modifier.height(30.dp)
+                                        modifier = Modifier.height(48.dp)
                                     ) {
                                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(13.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -367,7 +436,7 @@ fun DownloadsScreen(
                                     onClick = { viewModel.cancelAll() },
                                     shape = DesignTokens.radiusPill,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(30.dp)
+                                    modifier = Modifier.height(48.dp)
                                 ) {
                                     Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(13.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -455,7 +524,7 @@ fun DownloadsScreen(
                                         if (!uri.isNullOrBlank()) {
                                             MediaStoreUtils.openFolderForMedia(context, uri)
                                         } else {
-                                            Toast.makeText(context, "Saved in: $storageDest", Toast.LENGTH_SHORT).show()
+                                            showSnack("Saved in: $storageDest")
                                         }
                                     },
                                     onDeleteClick = { viewModel.deleteDownload(item) },
@@ -498,7 +567,7 @@ fun DownloadsScreen(
 
         // Bottom Library Info Strip (matching Emerald/Mint reference banner)
         Surface(
-            shape = DesignTokens.radiusMd,
+            shape = DesignTokens.radiusLg,
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
             border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
             modifier = Modifier
@@ -541,6 +610,13 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    )
     }
 
     if (showClearDialog) {
