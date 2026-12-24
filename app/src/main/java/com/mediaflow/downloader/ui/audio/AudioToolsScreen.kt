@@ -1,12 +1,18 @@
 package com.mediaflow.downloader.ui.audio
 
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -137,6 +143,9 @@ fun AudioToolsScreen(
     viewModel: AudioToolsViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    fun showMessage(message: String) { snackbarScope.launch { snackbarHostState.showSnackbar(message) } }
     var pendingMicToolAfterPermission by remember { mutableStateOf<AudioToolType?>(null) }
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -150,7 +159,7 @@ fun AudioToolsScreen(
                 else -> Unit
             }
         } else {
-            Toast.makeText(context, "Microphone permission is required for this tool", Toast.LENGTH_SHORT).show()
+            showMessage("Microphone permission is required for this tool")
         }
     }
     val runWithMicPermissionIfNeeded: (AudioToolType, () -> Unit) -> Unit = { toolType, action ->
@@ -209,28 +218,40 @@ fun AudioToolsScreen(
         viewModel.setArtworkUri(uri)
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 20.dp)
     ) {
         if (!showToolWorkspace) {
+            Box(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFFFF2E9A), Color(0xFF7C3AED), Color(0xFF00C2FF))))
+                    .padding(20.dp)
+            ) {
+                Column {
+                    Text("Audio Lab", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, color = Color.White))
+                    Text("Trim, mix, enhance & convert sound", style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.9f)))
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { viewModel.setSearchQuery(it) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Filter 28 audio tools (trim, eq, denoise, tts...)", style = MaterialTheme.typography.bodySmall) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                placeholder = { Text("Search audio tools (trim, EQ, denoise, TTS...)", style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", modifier = Modifier.size(18.dp)) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.setSearchQuery("") }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(15.dp))
+                        IconButton(onClick = { viewModel.setSearchQuery("") }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear search", modifier = Modifier.size(15.dp))
                         }
                     }
                 },
                 singleLine = true,
-                shape = DesignTokens.radiusMd,
+                shape = DesignTokens.radiusPill,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -287,8 +308,8 @@ fun AudioToolsScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(DesignTokens.radiusSm)
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
                         .background(MaterialTheme.colorScheme.surface)
                         .clickable {
@@ -309,7 +330,7 @@ fun AudioToolsScreen(
                     )
                     Text(
                         text = activeTool.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
                     )
                 }
 
@@ -322,7 +343,7 @@ fun AudioToolsScreen(
                         onClick = { singleAudioPicker.launch("audio/*") },
                         shape = DesignTokens.radiusSm,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Text("Replace", style = MaterialTheme.typography.labelSmall)
                     }
@@ -348,7 +369,7 @@ fun AudioToolsScreen(
                             onClick = { multiAudioPicker.launch("audio/*") },
                             shape = DesignTokens.radiusSm,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(34.dp)
+                            modifier = Modifier.height(48.dp)
                         ) {
                             Text(if (multiAudioUris.isEmpty()) "Select Tracks" else "Add / Change", style = MaterialTheme.typography.labelSmall)
                         }
@@ -365,7 +386,7 @@ fun AudioToolsScreen(
                                 Surface(shape = DesignTokens.radiusXs, color = MaterialTheme.colorScheme.secondaryContainer) {
                                     Text(
                                         text = "${idx + 1}",
-                                        style = TabularTelemetryStyle.copy(fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSecondaryContainer),
+                                        style = TabularTelemetryStyle.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSecondaryContainer),
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -415,7 +436,8 @@ fun AudioToolsScreen(
                 tool = activeTool,
                 viewModel = viewModel,
                 onPickSecondAudio = { secondAudioPicker.launch("audio/*") },
-                onPickArtwork = { artworkPicker.launch("image/*") }
+                onPickArtwork = { artworkPicker.launch("image/*") },
+                onShowMessage = ::showMessage
             )
 
             Spacer(modifier = Modifier.height(DesignTokens.spaceMd))
@@ -588,6 +610,8 @@ fun AudioToolsScreen(
                 }
             }
         }
+    }
+    SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 }
 
@@ -784,11 +808,11 @@ private fun AudioToolGridCell(
         modifier = modifier
             .clip(DesignTokens.radiusMd)
             .clickable(onClick = onClick),
-        shape = DesignTokens.radiusMd,
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
-        Column(modifier = Modifier.padding(11.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -796,23 +820,23 @@ private fun AudioToolGridCell(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(DesignTokens.radiusSm)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(toolCardGradients[tool.ordinal % toolCardGradients.size])),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = resolveAudioToolIcon(tool.iconName),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
+                        contentDescription = tool.title,
+                        tint = Color.White,
+                        modifier = Modifier.size(25.dp)
                     )
                 }
                 if (tool.badge != null) {
                     Surface(shape = DesignTokens.radiusXs, color = MaterialTheme.colorScheme.primaryContainer) {
                         Text(
                             text = tool.badge,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, color = MaterialTheme.colorScheme.primary),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                         )
                     }
@@ -821,7 +845,7 @@ private fun AudioToolGridCell(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = tool.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -841,7 +865,8 @@ fun AudioToolControls(
     tool: AudioToolType,
     viewModel: AudioToolsViewModel,
     onPickSecondAudio: () -> Unit,
-    onPickArtwork: () -> Unit
+    onPickArtwork: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val meta by viewModel.audioMetadata.collectAsState()
 
@@ -1069,7 +1094,7 @@ fun AudioToolControls(
             val ctx = LocalContext.current
             val recPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) viewModel.startRecording()
-                else Toast.makeText(ctx, "Microphone permission required", Toast.LENGTH_SHORT).show()
+                else onShowMessage("Microphone permission required")
             }
 
             WorkstationPanel(contentPadding = 16.dp) {
@@ -1152,7 +1177,7 @@ fun AudioToolControls(
                     TextButton(onClick = {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("Transcribed Speech", text))
-                        Toast.makeText(ctx, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                        onShowMessage("Copied to clipboard")
                     }) {
                         Text("Copy Transcript")
                     }
@@ -1266,7 +1291,7 @@ fun AudioToolControls(
                         TextButton(onClick = {
                             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("Audio Base64", b64Out))
-                            Toast.makeText(ctx, "Base64 copied", Toast.LENGTH_SHORT).show()
+                            onShowMessage("Base64 copied")
                         }) { Text("Copy") }
                     }
                     Text(b64Out.take(240) + if (b64Out.length > 240) "..." else "", style = MonoCodeStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1365,4 +1390,19 @@ private fun resolveAudioToolIcon(name: String): ImageVector = when (name) {
     "FindInPage" -> Icons.Default.FindInPage
     "DynamicFeed" -> Icons.Default.DynamicFeed
     else -> Icons.Default.Audiotrack
+}
+
+private val toolCardGradients = listOf(
+    listOf(Color(0xFF00C2FF), Color(0xFF0066FF)),
+    listOf(Color(0xFFFF2E9A), Color(0xFF7C3AED)),
+    listOf(Color(0xFF00E676), Color(0xFF00897B)),
+    listOf(Color(0xFFFF9100), Color(0xFFFF1744)),
+    listOf(Color(0xFF651FFF), Color(0xFF00B0FF)),
+    listOf(Color(0xFFFFD600), Color(0xFFFF6D00))
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun AudioToolGridCellPreview() {
+    MaterialTheme { AudioToolGridCell(tool = AudioToolType.values().first(), onClick = {}) }
 }
