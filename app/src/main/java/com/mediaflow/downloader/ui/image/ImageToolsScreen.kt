@@ -1,11 +1,18 @@
 package com.mediaflow.downloader.ui.image
 
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.foundation.layout.Box
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -65,6 +72,9 @@ fun ImageToolsScreen(
     viewModel: ImageToolsViewModel = viewModel()
 ) {
     val activeTool by viewModel.activeTool.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    fun showMessage(message: String) { snackbarScope.launch { snackbarHostState.showSnackbar(message) } }
 
     LaunchedEffect(launchToolKey) {
         if (!launchToolKey.isNullOrBlank()) {
@@ -76,27 +86,32 @@ fun ImageToolsScreen(
         }
     }
 
-    if (activeTool == null) {
-        ToolDirectoryView(
-            viewModel = viewModel,
-            modifier = modifier
-        )
-    } else {
-        ToolWorkspaceView(
-            tool = activeTool!!,
-            viewModel = viewModel,
-            onBack = { viewModel.selectTool(null) },
-            modifier = modifier
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        if (activeTool == null) {
+            ToolDirectoryView(
+                viewModel = viewModel,
+                modifier = Modifier.fillMaxSize(),
+                onShowMessage = ::showMessage
+            )
+        } else {
+            ToolWorkspaceView(
+                tool = activeTool!!,
+                viewModel = viewModel,
+                onBack = { viewModel.selectTool(null) },
+                modifier = Modifier.fillMaxSize(),
+                onShowMessage = ::showMessage
+            )
+        }
+        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 }
 
 @Composable
 private fun ToolDirectoryView(
     viewModel: ImageToolsViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShowMessage: (String) -> Unit = {}
 ) {
-    val context = LocalContext.current
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val recentImages by viewModel.recentDownloadedImages.collectAsState()
@@ -121,6 +136,18 @@ private fun ToolDirectoryView(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            Box(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF00E676), Color(0xFF00B0FF), Color(0xFF651FFF))))
+                    .padding(20.dp)
+            ) {
+                Column {
+                    Text("Image Studio", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, color = Color.White))
+                    Text("Crop, resize, enhance & transform", style = MaterialTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.9f)))
+                }
+            }
+        }
+        item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,17 +157,17 @@ private fun ToolDirectoryView(
                     value = searchQuery,
                     onValueChange = { viewModel.onSearchQueryChanged(it) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Filter 22 image tools...", style = MaterialTheme.typography.bodySmall) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    placeholder = { Text("Search image tools...", style = MaterialTheme.typography.bodySmall) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", modifier = Modifier.size(18.dp)) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }, modifier = Modifier.size(30.dp)) {
+                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(15.dp))
                             }
                         }
                     },
                     singleLine = true,
-                    shape = DesignTokens.radiusMd,
+                    shape = DesignTokens.radiusPill,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -155,7 +182,7 @@ private fun ToolDirectoryView(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier.height(50.dp)
                 ) {
-                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Add photo", modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -188,7 +215,7 @@ private fun ToolDirectoryView(
                                     .clickable {
                                         localUri?.let {
                                             viewModel.onImageSelected(it)
-                                            Toast.makeText(context, "Loaded: ${item.fileName}", Toast.LENGTH_SHORT).show()
+                                            onShowMessage("Loaded: ${item.fileName}")
                                         }
                                     }
                             ) {
@@ -241,11 +268,11 @@ private fun ImageToolGridCell(
         modifier = modifier
             .clip(DesignTokens.radiusMd)
             .clickable(onClick = onClick),
-        shape = DesignTokens.radiusMd,
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
-        Column(modifier = Modifier.padding(11.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -253,23 +280,23 @@ private fun ImageToolGridCell(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(DesignTokens.radiusSm)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(toolCardGradients[tool.ordinal % toolCardGradients.size])),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = getToolIcon(tool.iconName),
                         contentDescription = tool.title,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(25.dp)
                     )
                 }
                 if (tool.badge != null) {
                     Surface(shape = DesignTokens.radiusXs, color = MaterialTheme.colorScheme.primaryContainer) {
                         Text(
                             text = tool.badge,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, color = MaterialTheme.colorScheme.primary),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                         )
                     }
@@ -278,7 +305,7 @@ private fun ImageToolGridCell(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = tool.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -298,7 +325,8 @@ private fun ToolWorkspaceView(
     tool: ImageToolType,
     viewModel: ImageToolsViewModel,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
 
@@ -332,8 +360,8 @@ private fun ToolWorkspaceView(
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(DesignTokens.radiusSm)
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusSm)
                     .background(MaterialTheme.colorScheme.surface)
                     .clickable(onClick = onBack),
@@ -440,7 +468,8 @@ private fun ToolWorkspaceView(
 
         ExecutionResultSection(
             state = executionState,
-            viewModel = viewModel
+            viewModel = viewModel,
+            onShowMessage = onShowMessage
         )
     }
 }
@@ -499,7 +528,7 @@ private fun SingleImageSelectionCard(
                     onClick = onPickImage,
                     shape = DesignTokens.radiusSm,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -538,7 +567,7 @@ private fun MultiImageSelectionCard(
                 onClick = onPickMultiple,
                 shape = DesignTokens.radiusSm,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                modifier = Modifier.height(34.dp)
+                modifier = Modifier.height(48.dp)
             ) {
                 Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.width(5.dp))
@@ -1039,7 +1068,8 @@ private fun SwatchChip(
 @Composable
 private fun ExecutionResultSection(
     state: ToolExecutionState,
-    viewModel: ImageToolsViewModel
+    viewModel: ImageToolsViewModel,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val metadata by viewModel.metadataInfo.collectAsState()
@@ -1179,8 +1209,8 @@ private fun ExecutionResultSection(
                         IconButton(onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(ClipData.newPlainText("Hex Color", item.hexCode))
-                            Toast.makeText(context, "Copied ${item.hexCode}", Toast.LENGTH_SHORT).show()
-                        }, modifier = Modifier.size(30.dp)) {
+                            onShowMessage("Copied ${item.hexCode}")
+                        }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(14.dp))
                         }
                     }
@@ -1197,7 +1227,7 @@ private fun ExecutionResultSection(
                 TextButton(onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("Base64", generatedBase64!!))
-                    Toast.makeText(context, "Copied Base64 URI", Toast.LENGTH_SHORT).show()
+                    onShowMessage("Copied Base64 URI")
                 }) { Text("Copy") }
             }
             Text(generatedBase64!!.take(260) + "...", style = MonoCodeStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1322,4 +1352,19 @@ private fun getToolIcon(name: String): androidx.compose.ui.graphics.vector.Image
         "Dynamic_Feed" -> Icons.Default.DynamicFeed
         else -> Icons.Default.Image
     }
+}
+
+private val toolCardGradients = listOf(
+    listOf(Color(0xFF00C2FF), Color(0xFF0066FF)),
+    listOf(Color(0xFFFF2E9A), Color(0xFF7C3AED)),
+    listOf(Color(0xFF00E676), Color(0xFF00897B)),
+    listOf(Color(0xFFFF9100), Color(0xFFFF1744)),
+    listOf(Color(0xFF651FFF), Color(0xFF00B0FF)),
+    listOf(Color(0xFFFFD600), Color(0xFFFF6D00))
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun ImageToolGridCellPreview() {
+    MaterialTheme { ImageToolGridCell(tool = ImageToolType.entries.first(), onClick = {}) }
 }
