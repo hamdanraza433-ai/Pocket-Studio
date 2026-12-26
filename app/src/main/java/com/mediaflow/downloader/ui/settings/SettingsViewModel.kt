@@ -83,7 +83,7 @@ class SettingsViewModel : ViewModel() {
     }
 
     // Appearance
-    private val _appTheme = MutableStateFlow(prefs.getString("app_theme", "System Default") ?: "System Default")
+    private val _appTheme = MutableStateFlow(prefs.getString("app_theme", "Dark") ?: "Dark")
     val appTheme: StateFlow<String> = _appTheme.asStateFlow()
 
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic_color", false))

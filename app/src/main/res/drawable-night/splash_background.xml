@@ -4,7 +4,6 @@
     <item
         android:width="92dp"
         android:height="92dp"
-        android:drawable="@drawable/ic_pocket_studio_logo"
+        android:drawable="@drawable/ic_pocket_studio_mark"
         android:gravity="center" />
 </layer-list>
-

@@ -97,10 +97,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material.icons.filled.WorkspacePremium
 import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.ElectricCyan
+import com.mediaflow.downloader.theme.RoyalBlue
 import com.mediaflow.downloader.theme.StudioGold
+import com.mediaflow.downloader.ui.components.PocketStudioBrandBar
 import com.mediaflow.downloader.ui.components.PocketStudioLogoMark
+import com.mediaflow.downloader.ui.components.StudioDisplayHeader
+import com.mediaflow.downloader.ui.components.StudioProBadge
 import com.mediaflow.downloader.ui.components.StudioSelectableChip
-import com.mediaflow.downloader.ui.components.WorkstationSectionHeader
 import com.mediaflow.downloader.util.FormatUtils
 
 @Composable
@@ -180,20 +184,51 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // 1. Screen Header
-        WorkstationSectionHeader(
-            eyebrow = "Preferences",
-            title = "Settings"
+        // 1. Branded Header Bar + Display Title
+        PocketStudioBrandBar(subtitle = "PREFERENCES") {
+            StudioProBadge()
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        StudioDisplayHeader(
+            title = "Settings",
+            underlineWidth = 86.dp,
+            underlineBrush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(ElectricCyan, RoyalBlue)),
+            rightSlot = {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Engine & Storage.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                    Text(
+                        text = "100% Local.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    )
+                }
+            }
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Pocket Studio Workstation Banner Card (matching reference profile header)
-        Card(
-            shape = DesignTokens.radiusMd,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
-            border = androidx.compose.foundation.BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-            modifier = Modifier.fillMaxWidth()
+        // Pocket Studio Workstation Hero Card
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(DesignTokens.radiusLg)
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(
+                            ElectricCyan.copy(alpha = 0.14f),
+                            RoyalBlue.copy(alpha = 0.18f),
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .border(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), DesignTokens.radiusLg)
         ) {
             Row(
                 modifier = Modifier
@@ -207,7 +242,7 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Pocket Studio",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
@@ -645,8 +680,8 @@ fun SettingsScreen(
                             null
                         }
                     }
-                    val verName = pkgInfo?.versionName ?: "1.2.1"
-                    val verCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo?.longVersionCode ?: 4L else 4L
+                    val verName = pkgInfo?.versionName ?: "1.3.0"
+                    val verCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo?.longVersionCode ?: 5L else 5L
                     Text(
                         text = "Pocket Studio",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)

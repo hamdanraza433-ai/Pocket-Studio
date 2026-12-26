@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -66,9 +67,10 @@ import com.mediaflow.downloader.ui.x.XToolsScreen
 fun FakeImageGenScreen(
     modifier: Modifier = Modifier,
     initialPlatformKey: String? = null,
+    onBackToStudioHub: (() -> Unit)? = null,
     onKeyConsumed: () -> Unit = {}
 ) {
-    // -1 shows the clean 2x2 studio preview gallery; 0..3 opens the active editor
+    // -1 shows the 2x2 studio preview gallery; 0..3 opens the active editor
     var selectedPlatform by rememberSaveable { mutableIntStateOf(-1) }
 
     LaunchedEffect(initialPlatformKey) {
@@ -95,26 +97,72 @@ fun FakeImageGenScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         if (selectedPlatform == -1) {
+            if (onBackToStudioHub != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(DesignTokens.radiusPill)
+                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusPill)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable(onClick = onBackToStudioHub)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Back to Studio", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                    }
+                }
+            }
             MockupGalleryOverview(onSelectStudio = { selectedPlatform = it })
         } else {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .clip(DesignTokens.radiusPill)
                         .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusPill)
                         .background(MaterialTheme.colorScheme.surface)
-                        .clickable { selectedPlatform = -1 }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .clickable {
+                            if (onBackToStudioHub != null) {
+                                onBackToStudioHub()
+                            } else {
+                                selectedPlatform = -1
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("All Mockups", style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (onBackToStudioHub != null) "Studio Hub" else "All Mockups",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+
+                if (onBackToStudioHub != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(DesignTokens.radiusPill)
+                            .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusPill)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable { selectedPlatform = -1 }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("All Mockups", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
 
@@ -147,7 +195,7 @@ private fun MockupGalleryOverview(
                 subtitle = "IG Post · Story · DM · TikTok",
                 badge = "SOCIAL",
                 icon = Icons.Default.CameraAlt,
-                accent = SocialBrandRose,
+                gradientColors = listOf(Color(0xFF831843), SocialBrandRose),
                 onClick = { onSelectStudio(3) },
                 modifier = Modifier.weight(1f)
             )
@@ -156,7 +204,7 @@ private fun MockupGalleryOverview(
                 subtitle = "Front Page · Breaking TV",
                 badge = "BREAKING",
                 icon = Icons.Default.Newspaper,
-                accent = NewsBrandCrimson,
+                gradientColors = listOf(Color(0xFF7F1D1D), NewsBrandCrimson),
                 onClick = { onSelectStudio(2) },
                 modifier = Modifier.weight(1f)
             )
@@ -171,7 +219,7 @@ private fun MockupGalleryOverview(
                 subtitle = "Chat · Group · Channel · Status",
                 badge = "CHAT",
                 icon = Icons.AutoMirrored.Filled.Chat,
-                accent = WhatsAppBrandGreen,
+                gradientColors = listOf(Color(0xFF065F46), WhatsAppBrandGreen),
                 onClick = { onSelectStudio(0) },
                 modifier = Modifier.weight(1f)
             )
@@ -180,7 +228,7 @@ private fun MockupGalleryOverview(
                 subtitle = "Post · Thread · Profile · Quote",
                 badge = "POST",
                 icon = Icons.Default.AlternateEmail,
-                accent = XBrandBlue,
+                gradientColors = listOf(Color(0xFF1E3A8A), XBrandBlue),
                 onClick = { onSelectStudio(1) },
                 modifier = Modifier.weight(1f)
             )
@@ -194,23 +242,22 @@ private fun MockupCategoryPreviewCard(
     subtitle: String,
     badge: String,
     icon: ImageVector,
-    accent: Color,
+    gradientColors: List<Color>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = DesignTokens.radiusMd,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
+    Box(
         modifier = modifier
             .aspectRatio(1.05f)
-            .clip(DesignTokens.radiusMd)
+            .clip(DesignTokens.radiusLg)
+            .background(Brush.linearGradient(gradientColors))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), DesignTokens.radiusLg)
             .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -220,27 +267,26 @@ private fun MockupCategoryPreviewCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .clip(DesignTokens.radiusSm)
-                        .background(accent.copy(alpha = 0.14f)),
+                        .background(Color.White.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(DesignTokens.radiusXs)
-                        .background(accent.copy(alpha = 0.12f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                Surface(
+                    shape = DesignTokens.radiusPill,
+                    color = Color.White
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = accent
-                        )
+                            fontWeight = FontWeight.ExtraBold,
+                            color = gradientColors.first()
+                        ),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -248,14 +294,17 @@ private fun MockupCategoryPreviewCard(
             Column {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
+                    )
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White.copy(alpha = 0.86f)
                     )
                 )
             }

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_bg_light">#F6F9F7</color>
-    <color name="splash_bg_dark">#0B100D</color>
+    <color name="splash_bg_light">#F4F7FB</color>
+    <color name="splash_bg_dark">#05070B</color>
 
-    <style name="Theme.PocketStudio" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.PocketStudio" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

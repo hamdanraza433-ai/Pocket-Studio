@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,30 +26,31 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CallMerge
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gif
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.PhotoSizeSelectLarge
+import androidx.compose.material.icons.filled.OndemandVideo
+import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Transform
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
@@ -68,7 +71,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,6 +78,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -88,14 +93,27 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.mediaflow.downloader.data.model.DownloadItem
-import com.mediaflow.downloader.data.model.MediaType
 import com.mediaflow.downloader.theme.DesignTokens
-import com.mediaflow.downloader.theme.StudioGold
+import com.mediaflow.downloader.theme.ElectricCyan
+import com.mediaflow.downloader.theme.RoyalBlue
+import com.mediaflow.downloader.theme.StudioAmber
+import com.mediaflow.downloader.theme.StudioCoral
+import com.mediaflow.downloader.theme.StudioCrimson
+import com.mediaflow.downloader.theme.StudioEmerald
+import com.mediaflow.downloader.theme.StudioEmeraldDeep
+import com.mediaflow.downloader.theme.StudioIndigo
+import com.mediaflow.downloader.theme.StudioMagenta
+import com.mediaflow.downloader.theme.StudioOrange
+import com.mediaflow.downloader.theme.StudioPurpleDeep
+import com.mediaflow.downloader.theme.StudioViolet
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
 import com.mediaflow.downloader.ui.audio.AudioToolType
 import com.mediaflow.downloader.ui.audio.AudioToolsScreen
 import com.mediaflow.downloader.ui.components.CheckerboardBackdrop
+import com.mediaflow.downloader.ui.components.PocketStudioBrandBar
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
+import com.mediaflow.downloader.ui.components.StudioDisplayHeader
+import com.mediaflow.downloader.ui.components.StudioProBadge
 import com.mediaflow.downloader.ui.components.StudioSelectableChip
 import com.mediaflow.downloader.ui.components.StudioSwitchRow
 import com.mediaflow.downloader.ui.components.StudioTabItem
@@ -104,6 +122,7 @@ import com.mediaflow.downloader.ui.components.WorkstationErrorBanner
 import com.mediaflow.downloader.ui.components.WorkstationPanel
 import com.mediaflow.downloader.ui.image.ImageToolType
 import com.mediaflow.downloader.ui.image.ImageToolsScreen
+import com.mediaflow.downloader.ui.studio.StudioHubOverview
 import com.mediaflow.downloader.ui.video.VideoToolType
 import com.mediaflow.downloader.ui.video.VideoToolsScreen
 import com.mediaflow.downloader.util.FormatUtils
@@ -111,30 +130,48 @@ import com.mediaflow.downloader.util.MediaStoreUtils
 import com.mediaflow.downloader.util.media.GeneratorMode
 import com.mediaflow.downloader.util.media.StickerAndGifGenerator
 
-private data class UnifiedToolCardItem(
+private data class FeaturedGradientTool(
     val title: String,
     val subtitle: String,
     val suiteTab: Int,
     val toolKey: String,
     val icon: ImageVector,
-    val suiteLabel: String
+    val gradientColors: List<Color>
+)
+
+private data class DirectoryUtilityItem(
+    val title: String,
+    val subtitle: String,
+    val suiteTab: Int,
+    val toolKey: String,
+    val icon: ImageVector,
+    val suiteLabel: String,
+    val accentColors: List<Color>
 )
 
 @Composable
 fun MediaToolsScreen(
     modifier: Modifier = Modifier,
-    initialTab: Int = 0,
+    initialTab: Int = -1,
     studioOnly: Boolean = false,
     launchToolKey: String? = null,
     onLaunchKeyConsumed: () -> Unit = {},
+    onOpenQueue: () -> Unit = {},
+    onNavigateToLibrary: () -> Unit = {},
+    onLaunchSpecificTool: (Int, String?) -> Unit = { _, _ -> },
+    hasActiveDownloads: Boolean = false,
     viewModel: MediaToolsViewModel = viewModel()
 ) {
-    // Tools mode tabs: -1 = All 72 tools grid, 0 = Video, 1 = Image, 2 = Audio
-    // Studio mode tabs: 3 = Sticker Studio, 4 = Mockup Studio
+    // Tools mode tabs: -1 = All 72 tools hub, 0 = Video, 1 = Image, 2 = Audio
+    // Studio mode routes: -1 = Studio Hub banners, 3 = Sticker Studio, 4 = Mockup Studio
     var selectedToolTab by rememberSaveable(studioOnly, initialTab) {
         mutableIntStateOf(
             if (studioOnly) {
-                if (initialTab == 4) 4 else 3
+                when {
+                    launchToolKey != null -> 4
+                    initialTab == 3 -> 3
+                    else -> -1
+                }
             } else {
                 if (launchToolKey != null && initialTab in 0..2) initialTab else -1
             }
@@ -147,17 +184,31 @@ fun MediaToolsScreen(
 
     LaunchedEffect(initialTab, launchToolKey, studioOnly) {
         if (studioOnly) {
-            selectedToolTab = if (initialTab == 4) 4 else 3
-        } else if (launchToolKey != null && initialTab in 0..2) {
-            selectedToolTab = initialTab
-            pendingToolKey = launchToolKey
+            when {
+                launchToolKey != null -> {
+                    selectedToolTab = 4
+                    pendingToolKey = launchToolKey
+                }
+                initialTab == 3 -> selectedToolTab = 3
+                else -> selectedToolTab = -1
+            }
+        } else {
+            if (launchToolKey != null && initialTab in 0..2) {
+                selectedToolTab = initialTab
+                pendingToolKey = launchToolKey
+            } else if (initialTab in -1..2) {
+                selectedToolTab = initialTab
+            }
         }
     }
 
     val animVideoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { viewModel.onAnimVideoSelected(it) }
+        uri?.let {
+            viewModel.onAnimVideoSelected(it)
+            if (studioOnly) selectedToolTab = 3
+        }
     }
 
     Column(
@@ -165,55 +216,71 @@ fun MediaToolsScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Screen Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (studioOnly) {
-                        if (selectedToolTab == 4) "Mockup Studio" else "Sticker Studio"
-                    } else {
-                        when (selectedToolTab) {
-                            0 -> "Video Tools"
-                            1 -> "Image Tools"
-                            2 -> "Audio Tools"
-                            else -> "Media Tools"
-                        }
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-
-            if (studioOnly) {
-                Icon(
-                    imageVector = Icons.Default.WorkspacePremium,
-                    contentDescription = "Creative Studio",
-                    tint = StudioGold,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
         if (studioOnly) {
-            // Creative Studio Switcher: Sticker Studio vs Mockup Studio
-            StudioTabStrip(
-                items = listOf(
-                    StudioTabItem(3, "Sticker Studio", Icons.Default.Gif),
-                    StudioTabItem(4, "Mockup Studio", Icons.Default.AutoAwesome)
-                ),
-                selectedId = selectedToolTab,
-                onSelect = { selectedToolTab = it }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
             when (selectedToolTab) {
+                -1 -> {
+                    StudioHubOverview(
+                        draftCount = recentVideos.size.coerceAtLeast(1),
+                        hasActiveDownloads = hasActiveDownloads,
+                        onOpenStickerStudio = { selectedToolTab = 3 },
+                        onOpenWhatsAppMockup = {
+                            pendingToolKey = "WA"
+                            selectedToolTab = 4
+                        },
+                        onOpenXMockup = {
+                            pendingToolKey = "X"
+                            selectedToolTab = 4
+                        },
+                        onOpenNewsMockup = {
+                            pendingToolKey = "NEWS"
+                            selectedToolTab = 4
+                        },
+                        onOpenSocialMockup = {
+                            pendingToolKey = "SOCIAL"
+                            selectedToolTab = 4
+                        },
+                        onOpenMockupGallery = {
+                            pendingToolKey = null
+                            selectedToolTab = 4
+                        },
+                        onOpenQueue = onOpenQueue,
+                        onNavigateToLibrary = onNavigateToLibrary,
+                        onImportToStickerStudio = { animVideoPicker.launch("video/*") },
+                        onLaunchSpecificTool = onLaunchSpecificTool,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 3 -> {
+                    // Sticker Studio Workspace with Back-to-Studio pill
+                    PocketStudioBrandBar(subtitle = "STICKER STUDIO", subtitlePill = true) {
+                        StudioProBadge()
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(DesignTokens.radiusPill)
+                                .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusPill)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .clickable { selectedToolTab = -1 }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Back to Studio", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                        }
+                        Text(
+                            text = "512×512 WebP & GIF",
+                            style = TabularTelemetryStyle.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -226,10 +293,19 @@ fun MediaToolsScreen(
                         )
                     }
                 }
+
                 else -> {
+                    PocketStudioBrandBar(subtitle = "MOCKUP STUDIO", subtitlePill = true) {
+                        StudioProBadge()
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     FakeImageGenScreen(
                         modifier = Modifier.fillMaxSize(),
                         initialPlatformKey = pendingToolKey,
+                        onBackToStudioHub = {
+                            pendingToolKey = null
+                            selectedToolTab = -1
+                        },
                         onKeyConsumed = {
                             pendingToolKey = null
                             onLaunchKeyConsumed()
@@ -238,10 +314,50 @@ fun MediaToolsScreen(
                 }
             }
         } else {
-            // Unified Media Tools Mode: All / Video / Audio / Image
+            // 1. Branded Header Bar matching Reference #4 ("Pocket Studio VIDEO EDITOR" + PRO pill)
+            val subtitle = when (selectedToolTab) {
+                0 -> "VIDEO EDITOR"
+                1 -> "IMAGE SUITE"
+                2 -> "AUDIO LAB"
+                else -> "VIDEO EDITOR"
+            }
+            PocketStudioBrandBar(subtitle = subtitle) {
+                StudioProBadge()
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 2. Oversized "Tools" Display Title + Cyan Underline + Right Caption
+            StudioDisplayHeader(
+                title = "Tools",
+                underlineWidth = 66.dp,
+                underlineBrush = Brush.horizontalGradient(listOf(ElectricCyan, RoyalBlue)),
+                rightSlot = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "All your edits.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                        Text(
+                            text = "One place.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 3. All / Video / Audio / Image Cyan Pill Strip
             StudioTabStrip(
                 items = listOf(
-                    StudioTabItem(-1, "All"),
+                    StudioTabItem(-1, "All", Icons.Default.GridView),
                     StudioTabItem(0, "Video", Icons.Default.Videocam, "22"),
                     StudioTabItem(2, "Audio", Icons.Default.Audiotrack, "28"),
                     StudioTabItem(1, "Image", Icons.Default.Image, "22")
@@ -284,11 +400,14 @@ fun MediaToolsScreen(
                     AllMediaToolsDirectory(
                         searchQuery = directorySearch,
                         onSearchChanged = { directorySearch = it },
-                        onSelectTool = { item ->
-                            pendingToolKey = item.toolKey
-                            selectedToolTab = item.suiteTab
+                        onSelectTool = { tab, key ->
+                            pendingToolKey = key
+                            selectedToolTab = tab
                         },
-                        onSelectSuite = { tab -> selectedToolTab = tab }
+                        onOpenBatchTools = {
+                            pendingToolKey = VideoToolType.BATCH_STUDIO.name
+                            selectedToolTab = 0
+                        }
                     )
                 }
             }
@@ -300,46 +419,126 @@ fun MediaToolsScreen(
 private fun AllMediaToolsDirectory(
     searchQuery: String,
     onSearchChanged: (String) -> Unit,
-    onSelectTool: (UnifiedToolCardItem) -> Unit,
-    onSelectSuite: (Int) -> Unit
+    onSelectTool: (Int, String) -> Unit,
+    onOpenBatchTools: () -> Unit
 ) {
-    val allTools = remember {
+    val featuredCards = remember {
+        listOf(
+            FeaturedGradientTool(
+                title = "Video\nCompressor",
+                subtitle = "Reduce size",
+                suiteTab = 0,
+                toolKey = VideoToolType.COMPRESS.name,
+                icon = Icons.Default.OndemandVideo,
+                gradientColors = listOf(Color(0xFF6D28D9), Color(0xFF9333EA))
+            ),
+            FeaturedGradientTool(
+                title = "Trim",
+                subtitle = "Cut clips precisely",
+                suiteTab = 0,
+                toolKey = VideoToolType.TRIM_CUT.name,
+                icon = Icons.Default.ContentCut,
+                gradientColors = listOf(Color(0xFFFF6B00), Color(0xFFFB923C))
+            ),
+            FeaturedGradientTool(
+                title = "Merge",
+                subtitle = "Join videos together",
+                suiteTab = 0,
+                toolKey = VideoToolType.MERGE.name,
+                icon = Icons.AutoMirrored.Filled.CallMerge,
+                gradientColors = listOf(Color(0xFFDB2777), Color(0xFFF43F5E))
+            ),
+            FeaturedGradientTool(
+                title = "Convert",
+                subtitle = "MP4, MOV & more",
+                suiteTab = 0,
+                toolKey = VideoToolType.CONVERT.name,
+                icon = Icons.Default.Sync,
+                gradientColors = listOf(Color(0xFF1D4ED8), Color(0xFF00B4FF))
+            ),
+            FeaturedGradientTool(
+                title = "Extract\nAudio",
+                subtitle = "MP3 in seconds",
+                suiteTab = 0,
+                toolKey = VideoToolType.EXTRACT_AUDIO.name,
+                icon = Icons.Default.Audiotrack,
+                gradientColors = listOf(StudioEmeraldDeep, StudioEmerald)
+            ),
+            FeaturedGradientTool(
+                title = "GIF Maker",
+                subtitle = "Make looping GIFs",
+                suiteTab = 0,
+                toolKey = VideoToolType.VIDEO_TO_GIF.name,
+                icon = Icons.Default.Gif,
+                gradientColors = listOf(Color(0xFFDC2626), Color(0xFFFB7185))
+            ),
+            FeaturedGradientTool(
+                title = "Background\nRemover",
+                subtitle = "One-tap cutout",
+                suiteTab = 1,
+                toolKey = ImageToolType.AI_REMOVE_BG.name,
+                icon = Icons.Default.AutoFixHigh,
+                gradientColors = listOf(Color(0xFF3730A3), Color(0xFF7C3AED))
+            ),
+            FeaturedGradientTool(
+                title = "Photo\nEditor",
+                subtitle = "Filters & effects",
+                suiteTab = 1,
+                toolKey = ImageToolType.ADJUST_COLORS.name,
+                icon = Icons.Default.Photo,
+                gradientColors = listOf(Color(0xFFEC4899), Color(0xFFFB923C))
+            )
+        )
+    }
+
+    val allUtilities = remember {
         buildList {
-            // Featured popular tools first matching Reference #3
-            add(UnifiedToolCardItem("Trim", "Edit & Cut", 0, VideoToolType.TRIM_CUT.name, Icons.Default.ContentCut, "Video"))
-            add(UnifiedToolCardItem("Compress", "Reduce Size", 0, VideoToolType.COMPRESS.name, Icons.Default.Compress, "Video"))
-            add(UnifiedToolCardItem("Convert", "Change Format", 0, VideoToolType.CONVERT.name, Icons.Default.Transform, "Video"))
-            add(UnifiedToolCardItem("Crop", "Resize Area", 1, ImageToolType.CROP.name, Icons.Default.Crop, "Image"))
-            add(UnifiedToolCardItem("Resize", "Change Size", 1, ImageToolType.RESIZE.name, Icons.Default.PhotoSizeSelectLarge, "Image"))
-            add(UnifiedToolCardItem("Remove BG", "Erase Backdrop", 1, ImageToolType.AI_REMOVE_BG.name, Icons.Default.AutoFixHigh, "Image"))
-            add(UnifiedToolCardItem("Merge", "Combine Clips", 0, VideoToolType.MERGE.name, Icons.AutoMirrored.Filled.CallMerge, "Video"))
-            add(UnifiedToolCardItem("Extract Audio", "Get Audio", 0, VideoToolType.EXTRACT_AUDIO.name, Icons.Default.Audiotrack, "Audio"))
-            add(UnifiedToolCardItem("Speed", "Slow / Fast", 0, VideoToolType.SPEED_CONTROL.name, Icons.Default.Speed, "Video"))
-
-            val featuredKeys = map { "${it.suiteTab}:${it.toolKey}" }.toSet()
-
             VideoToolType.entries.forEach { t ->
-                if ("0:${t.name}" !in featuredKeys) {
-                    add(UnifiedToolCardItem(t.title, t.description, 0, t.name, Icons.Default.Videocam, "Video"))
-                }
+                add(
+                    DirectoryUtilityItem(
+                        title = t.title,
+                        subtitle = t.description,
+                        suiteTab = 0,
+                        toolKey = t.name,
+                        icon = Icons.Default.Videocam,
+                        suiteLabel = "Video",
+                        accentColors = listOf(StudioOrange, StudioAmber)
+                    )
+                )
             }
             AudioToolType.entries.forEach { t ->
-                if ("2:${t.name}" !in featuredKeys) {
-                    add(UnifiedToolCardItem(t.title, t.description, 2, t.name, Icons.Default.GraphicEq, "Audio"))
-                }
+                add(
+                    DirectoryUtilityItem(
+                        title = t.title,
+                        subtitle = t.description,
+                        suiteTab = 2,
+                        toolKey = t.name,
+                        icon = Icons.Default.GraphicEq,
+                        suiteLabel = "Audio",
+                        accentColors = listOf(StudioEmerald, StudioEmeraldDeep)
+                    )
+                )
             }
             ImageToolType.entries.forEach { t ->
-                if ("1:${t.name}" !in featuredKeys) {
-                    add(UnifiedToolCardItem(t.title, t.description, 1, t.name, Icons.Default.Image, "Image"))
-                }
+                add(
+                    DirectoryUtilityItem(
+                        title = t.title,
+                        subtitle = t.description,
+                        suiteTab = 1,
+                        toolKey = t.name,
+                        icon = Icons.Default.Image,
+                        suiteLabel = "Image",
+                        accentColors = listOf(StudioIndigo, StudioViolet)
+                    )
+                )
             }
         }
     }
 
-    val filtered = remember(searchQuery, allTools) {
+    val filteredAll = remember(searchQuery, allUtilities) {
         val q = searchQuery.trim()
-        if (q.isEmpty()) allTools
-        else allTools.filter {
+        if (q.isEmpty()) allUtilities
+        else allUtilities.filter {
             it.title.contains(q, ignoreCase = true) ||
                 it.subtitle.contains(q, ignoreCase = true) ||
                 it.suiteLabel.contains(q, ignoreCase = true)
@@ -348,143 +547,281 @@ private fun AllMediaToolsDirectory(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Search + Filter/Batch button row matching Reference #4
         item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChanged,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search tools...", style = MaterialTheme.typography.bodySmall) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchChanged("") }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchChanged,
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Search tools...", style = MaterialTheme.typography.bodySmall) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchChanged("") }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = DesignTokens.radiusPill,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    },
+                    singleLine = true,
+                    shape = DesignTokens.radiusPill,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
                 )
-            )
+
+                Surface(
+                    shape = DesignTokens.radiusMd,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(DesignTokens.radiusMd)
+                        .clickable(onClick = onOpenBatchTools)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Batch Studio",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
         }
 
-        val rows = filtered.chunked(3)
+        if (searchQuery.isBlank()) {
+            // Featured 2-Column Gradient Cards Grid matching Reference #4
+            val featuredRows = featuredCards.chunked(2)
+            items(featuredRows) { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowItems.forEach { card ->
+                        FeaturedGradientToolCard(
+                            card = card,
+                            onClick = { onSelectTool(card.suiteTab, card.toolKey) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ALL 72 OFFLINE UTILITIES",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 0.9.sp
+                        )
+                    )
+                    Text(
+                        text = "22 Video · 28 Audio · 22 Image",
+                        style = TabularTelemetryStyle.copy(
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+            }
+        }
+
+        val rows = filteredAll.chunked(2)
         items(rows) { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 rowItems.forEach { item ->
                     Surface(
-                        shape = DesignTokens.radiusMd,
+                        shape = DesignTokens.radiusLg,
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .weight(1f)
-                            .clip(DesignTokens.radiusMd)
-                            .clickable { onSelectTool(item) }
+                            .clip(DesignTokens.radiusLg)
+                            .clickable { onSelectTool(item.suiteTab, item.toolKey) }
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(DesignTokens.radiusSm)
-                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
-                                contentAlignment = Alignment.Center
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(19.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(DesignTokens.radiusSm)
+                                        .background(Brush.linearGradient(item.accentColors)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.title,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                Text(
+                                    text = item.suiteLabel.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 )
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(9.dp))
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
+                                    fontSize = 13.sp
                                 ),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
+                                overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = item.subtitle,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 10.5.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
-                repeat(3 - rowItems.size) {
+                if (rowItems.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
+    }
+}
 
-        // Bottom CTA Banner matching Reference #3 ("Powerful Tools At Your Fingertips")
-        item {
-            Spacer(modifier = Modifier.height(4.dp))
-            Surface(
-                shape = DesignTokens.radiusMd,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(DesignTokens.radiusMd)
-                    .clickable { onSelectSuite(0) }
+@Composable
+private fun FeaturedGradientToolCard(
+    card: FeaturedGradientTool,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(142.dp)
+            .shadow(
+                elevation = 10.dp,
+                shape = DesignTokens.radiusLg,
+                ambientColor = card.gradientColors.first().copy(alpha = 0.4f),
+                spotColor = card.gradientColors.last().copy(alpha = 0.45f)
+            )
+            .clip(DesignTokens.radiusLg)
+            .background(
+                Brush.linearGradient(
+                    colors = card.gradientColors,
+                    start = Offset(0f, 0f),
+                    end = Offset(420f, 360f)
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.16f), DesignTokens.radiusLg)
+            .clickable(onClick = onClick)
+    ) {
+        // Translucent orb glow matching Reference #4
+        Canvas(modifier = Modifier.matchParentSize()) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.16f),
+                radius = 42.dp.toPx(),
+                center = Offset(28.dp.toPx(), 24.dp.toPx())
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.12f),
+                radius = 40.dp.toPx(),
+                center = Offset(size.width - 14.dp.toPx(), size.height - 8.dp.toPx())
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Icon(
+                    imageVector = card.icon,
+                    contentDescription = card.title,
+                    tint = Color.White,
+                    modifier = Modifier.size(30.dp)
+                )
+
+                Text(
+                    text = "< >",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White.copy(alpha = 0.42f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = card.title,
+                        color = Color.White,
+                        fontSize = 17.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 2
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = card.subtitle,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = Icons.Default.Bolt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "72 Offline Utilities",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = "Video, Audio & Image processing at your fingertips",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -539,8 +876,8 @@ private fun StickerStudioWorkspace(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(210.dp)
-                .clip(DesignTokens.radiusMd)
-                .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusMd),
+                .clip(DesignTokens.radiusLg)
+                .border(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant, DesignTokens.radiusLg),
             contentAlignment = Alignment.Center
         ) {
             CheckerboardBackdrop(modifier = Modifier.fillMaxSize())
@@ -603,7 +940,8 @@ private fun StickerStudioWorkspace(
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Medium
-                        )
+                        ),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -812,7 +1150,7 @@ private fun StickerStudioWorkspace(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { MediaStoreUtils.openMediaFile(context, state.outputUri.toString(), outMime) },
-                            shape = DesignTokens.radiusSm,
+                            shape = DesignTokens.radiusPill,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("Preview")
@@ -820,7 +1158,7 @@ private fun StickerStudioWorkspace(
                         if (selectedMode == GeneratorMode.WHATSAPP_STICKER) {
                             OutlinedButton(
                                 onClick = { StickerAndGifGenerator.shareSticker(context, state.outputUri, "com.whatsapp") },
-                                shape = DesignTokens.radiusSm,
+                                shape = DesignTokens.radiusPill,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -830,7 +1168,7 @@ private fun StickerStudioWorkspace(
                         } else {
                             OutlinedButton(
                                 onClick = { MediaStoreUtils.shareMediaFile(context, state.outputUri.toString(), outMime, "Share Sticker / GIF") },
-                                shape = DesignTokens.radiusSm,
+                                shape = DesignTokens.radiusPill,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))

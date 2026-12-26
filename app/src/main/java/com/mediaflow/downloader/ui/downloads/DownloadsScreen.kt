@@ -1,5 +1,7 @@
 package com.mediaflow.downloader.ui.downloads
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -63,7 +65,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +75,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mediaflow.downloader.data.model.DownloadStatus
 import com.mediaflow.downloader.theme.DesignTokens
+import com.mediaflow.downloader.theme.ElectricCyan
+import com.mediaflow.downloader.theme.RoyalBlue
 import com.mediaflow.downloader.ui.components.DownloadItemCard
 import com.mediaflow.downloader.ui.components.MediaPreviewCard
 import com.mediaflow.downloader.ui.components.PlatformBadge
@@ -92,7 +97,6 @@ fun DownloadsScreen(
     onBackClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
     val downloads by viewModel.downloads.collectAsState()
     val activeProgress by viewModel.activeProgress.collectAsState()
 
@@ -221,14 +225,15 @@ fun DownloadsScreen(
                                 }
                                 OutlinedButton(
                                     onClick = {
-                                        val clip = clipboardManager.getText()?.text
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        val clip = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                                         if (!clip.isNullOrBlank()) {
                                             homeViewModel.pasteFromClipboard(clip)
                                         } else {
                                             Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
                                         }
                                     },
-                                    shape = DesignTokens.radiusSm,
+                                    shape = DesignTokens.radiusPill,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                     modifier = Modifier.height(30.dp)
                                 ) {
@@ -496,11 +501,11 @@ fun DownloadsScreen(
             }
         }
 
-        // Bottom Library Info Strip (matching Emerald/Mint reference banner)
+        // Bottom Library Info Strip (Obsidian & Electric Cyan banner)
         Surface(
-            shape = DesignTokens.radiusMd,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            shape = DesignTokens.radiusLg,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
@@ -511,15 +516,15 @@ fun DownloadsScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(Brush.linearGradient(listOf(ElectricCyan, RoyalBlue))),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                 }

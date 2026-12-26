@@ -33,7 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -61,7 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs = remember { getSharedPreferences("mediaflow_settings", Context.MODE_PRIVATE) }
             var themePref by remember {
-                mutableStateOf(prefs.getString("app_theme", "System Default") ?: "System Default")
+                mutableStateOf(prefs.getString("app_theme", "Dark") ?: "Dark")
             }
             var dynamicColorPref by remember {
                 mutableStateOf(prefs.getBoolean("dynamic_color", false))
@@ -70,7 +73,7 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(prefs) {
                 val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
                     if (key == "app_theme") {
-                        themePref = sp.getString("app_theme", "System Default") ?: "System Default"
+                        themePref = sp.getString("app_theme", "Dark") ?: "Dark"
                     }
                     if (key == "dynamic_color") {
                         dynamicColorPref = sp.getBoolean("dynamic_color", false)
@@ -125,22 +128,36 @@ class MainActivity : ComponentActivity() {
                                 verticalArrangement = Arrangement.Center,
                                 modifier = Modifier.padding(24.dp)
                             ) {
-                                PocketStudioLogoMark(size = 84.dp)
-                                Spacer(modifier = Modifier.height(16.dp))
+                                PocketStudioLogoMark(size = 86.dp)
+                                Spacer(modifier = Modifier.height(18.dp))
                                 Text(
-                                    text = "Pocket Studio",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
+                                    text = buildAnnotatedString {
+                                        withStyle(
+                                            SpanStyle(
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        ) {
+                                            append("Pocket ")
+                                        }
+                                        withStyle(
+                                            SpanStyle(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        ) {
+                                            append("Studio")
+                                        }
+                                    },
+                                    fontSize = 26.sp
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(5.dp))
                                 Text(
                                     text = "Download · Edit · Create",
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = 0.5.sp
+                                        letterSpacing = 0.6.sp
                                     )
                                 )
                             }

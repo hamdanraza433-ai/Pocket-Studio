@@ -140,7 +140,7 @@ private fun ToolDirectoryView(
                         }
                     },
                     singleLine = true,
-                    shape = DesignTokens.radiusMd,
+                    shape = DesignTokens.radiusPill,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -152,6 +152,7 @@ private fun ToolDirectoryView(
                 OutlinedButton(
                     onClick = { singlePicker.launch("image/*") },
                     shape = DesignTokens.radiusMd,
+                    border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier.height(50.dp)
                 ) {
@@ -237,15 +238,24 @@ private fun ImageToolGridCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accentGradient = when (tool.category) {
+        ImageToolCategory.CONVERT_COMPRESS -> listOf(Color(0xFF0EA5E9), Color(0xFF2563EB))
+        ImageToolCategory.RESIZE_CROP -> listOf(Color(0xFFFF6B00), Color(0xFFF59E0B))
+        ImageToolCategory.BACKGROUND -> listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))
+        ImageToolCategory.EFFECTS -> listOf(Color(0xFFEC4899), Color(0xFFF97316))
+        ImageToolCategory.ADVANCED -> listOf(Color(0xFF10B981), Color(0xFF059669))
+        else -> listOf(Color(0xFF00E5FF), Color(0xFF1D6BFF))
+    }
+
     Surface(
         modifier = modifier
-            .clip(DesignTokens.radiusMd)
+            .clip(DesignTokens.radiusLg)
             .clickable(onClick = onClick),
-        shape = DesignTokens.radiusMd,
+        shape = DesignTokens.radiusLg,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(11.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -253,36 +263,43 @@ private fun ImageToolGridCell(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(36.dp)
                         .clip(DesignTokens.radiusSm)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(accentGradient)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = getToolIcon(tool.iconName),
                         contentDescription = tool.title,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 if (tool.badge != null) {
-                    Surface(shape = DesignTokens.radiusXs, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Surface(shape = DesignTokens.radiusPill, color = MaterialTheme.colorScheme.primaryContainer) {
                         Text(
                             text = tool.badge,
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, color = MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = tool.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = tool.description,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),

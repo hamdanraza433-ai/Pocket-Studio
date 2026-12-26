@@ -4,11 +4,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 object DesignTokens {
-    // Balanced Commercial Media UI Radii
+    // Pocket Studio Creator UI Radii
     val radiusXs = RoundedCornerShape(6.dp)
     val radiusSm = RoundedCornerShape(10.dp)
     val radiusMd = RoundedCornerShape(14.dp)
     val radiusLg = RoundedCornerShape(18.dp)
+    val radiusXl = RoundedCornerShape(22.dp)
     val radiusPill = RoundedCornerShape(999.dp)
 
     // Consistent 4dp / 8dp Spacing Grid
@@ -22,7 +23,7 @@ object DesignTokens {
     val hairline = 1.dp
 
     // Standardized Control Heights
-    val controlHeight = 46.dp
+    val controlHeight = 48.dp
     val compactControlHeight = 36.dp
     val chipHeight = 34.dp
     val inputHeight = 50.dp

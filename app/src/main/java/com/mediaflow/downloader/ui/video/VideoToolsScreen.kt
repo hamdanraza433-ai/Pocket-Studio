@@ -195,7 +195,7 @@ fun VideoToolsScreen(
                     }
                 },
                 singleLine = true,
-                shape = DesignTokens.radiusMd,
+                shape = DesignTokens.radiusPill,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -599,15 +599,25 @@ private fun VideoToolGridCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accentGradient = when (tool.category) {
+        VideoToolCategory.CONVERT_COMPRESS -> listOf(Color(0xFF7C3AED), Color(0xFF2563EB))
+        VideoToolCategory.EDITING -> listOf(Color(0xFFFF6B00), Color(0xFFF59E0B))
+        VideoToolCategory.AUDIO -> listOf(Color(0xFF10B981), Color(0xFF059669))
+        VideoToolCategory.GIF_IMAGES -> listOf(Color(0xFFEC4899), Color(0xFFF43F5E))
+        VideoToolCategory.SUBTITLES -> listOf(Color(0xFF0EA5E9), Color(0xFF2563EB))
+        VideoToolCategory.INSPECTOR -> listOf(Color(0xFF00E5FF), Color(0xFF0284C7))
+        else -> listOf(Color(0xFF6366F1), Color(0xFF7C3AED))
+    }
+
     Surface(
         modifier = modifier
-            .clip(DesignTokens.radiusMd)
+            .clip(DesignTokens.radiusLg)
             .clickable(onClick = onClick),
-        shape = DesignTokens.radiusMd,
+        shape = DesignTokens.radiusLg,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(DesignTokens.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(11.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -615,42 +625,49 @@ private fun VideoToolGridCell(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(36.dp)
                         .clip(DesignTokens.radiusSm)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(accentGradient)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = resolveToolIcon(tool.iconName),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 if (tool.badge != null) {
                     Surface(
-                        shape = DesignTokens.radiusXs,
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        shape = DesignTokens.radiusPill,
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
                             text = tool.badge,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 8.5.sp,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MaterialTheme.colorScheme.primary
                             ),
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = tool.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = tool.description,
                 style = MaterialTheme.typography.bodySmall.copy(
