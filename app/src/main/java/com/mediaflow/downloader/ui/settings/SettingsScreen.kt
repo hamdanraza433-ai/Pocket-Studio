@@ -680,8 +680,8 @@ fun SettingsScreen(
                             null
                         }
                     }
-                    val verName = pkgInfo?.versionName ?: "1.3.0"
-                    val verCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo?.longVersionCode ?: 5L else 5L
+                    val verName = pkgInfo?.versionName ?: "1.4.0"
+                    val verCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo?.longVersionCode ?: 6L else 6L
                     Text(
                         text = "Pocket Studio",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
