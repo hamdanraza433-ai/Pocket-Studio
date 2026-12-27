@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -168,7 +169,7 @@ fun MediaToolsScreen(
         mutableIntStateOf(
             if (studioOnly) {
                 when {
-                    launchToolKey != null -> 4
+                    launchToolKey != null || initialTab == 4 -> 4
                     initialTab == 3 -> 3
                     else -> -1
                 }
@@ -181,6 +182,7 @@ fun MediaToolsScreen(
     var directorySearch by rememberSaveable { mutableStateOf("") }
 
     val recentVideos by viewModel.recentDownloadedVideos.collectAsState()
+    val libraryCount by viewModel.libraryCount.collectAsState()
 
     LaunchedEffect(initialTab, launchToolKey, studioOnly) {
         if (studioOnly) {
@@ -189,6 +191,7 @@ fun MediaToolsScreen(
                     selectedToolTab = 4
                     pendingToolKey = launchToolKey
                 }
+                initialTab == 4 -> selectedToolTab = 4
                 initialTab == 3 -> selectedToolTab = 3
                 else -> selectedToolTab = -1
             }
@@ -220,7 +223,7 @@ fun MediaToolsScreen(
             when (selectedToolTab) {
                 -1 -> {
                     StudioHubOverview(
-                        draftCount = recentVideos.size.coerceAtLeast(1),
+                        draftCount = libraryCount,
                         hasActiveDownloads = hasActiveDownloads,
                         onOpenStickerStudio = { selectedToolTab = 3 },
                         onOpenWhatsAppMockup = {
@@ -727,7 +730,7 @@ private fun FeaturedGradientToolCard(
 ) {
     Box(
         modifier = modifier
-            .height(142.dp)
+            .heightIn(min = 142.dp)
             .shadow(
                 elevation = 10.dp,
                 shape = DesignTokens.radiusLg,
@@ -1051,14 +1054,22 @@ private fun StickerStudioWorkspace(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("FRAME RATE", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "FRAME RATE",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         listOf(10, 15, 20).forEach { fps ->
                             StudioSelectableChip(
                                 label = "${fps}fps",
@@ -1069,10 +1080,18 @@ private fun StickerStudioWorkspace(
                     }
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("SPEED", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "SPEED",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         listOf(0.75f, 1.0f, 1.5f).forEach { spd ->
                             StudioSelectableChip(
                                 label = "${spd}x",

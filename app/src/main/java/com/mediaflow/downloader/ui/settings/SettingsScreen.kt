@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -158,7 +159,6 @@ fun SettingsScreen(
     var showLicensesDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
-    var showClearHistoryDialog by remember { mutableStateOf(false) }
 
     // Folder Picker
     val folderPickerLauncher = rememberLauncherForActivityResult(
@@ -712,31 +712,34 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = { showLicensesDialog = true },
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
                 ) {
                     Icon(imageVector = Icons.Default.Description, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Licenses", fontSize = 11.sp)
+                    Text("Licenses", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
 
                 OutlinedButton(
                     onClick = { showPrivacyDialog = true },
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
                 ) {
                     Icon(imageVector = Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Privacy", fontSize = 11.sp)
+                    Text("Privacy", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
 
                 OutlinedButton(
                     onClick = { showTermsDialog = true },
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier.weight(1f).height(DesignTokens.compactControlHeight)
                 ) {
                     Icon(imageVector = Icons.Default.Policy, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Terms", fontSize = 11.sp)
+                    Text("Terms", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         }

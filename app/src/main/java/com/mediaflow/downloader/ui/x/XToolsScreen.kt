@@ -192,16 +192,23 @@ fun XToolsScreen(
                         enabled = exportState !is XExportState.Exporting,
                         shape = DesignTokens.radiusSm,
                         colors = ButtonDefaults.buttonColors(containerColor = XBrandBlue),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)
                     ) {
                         if (exportState is XExportState.Exporting) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Rendering...", fontSize = 13.sp)
+                            Text("Rendering...", fontSize = 13.sp, maxLines = 1, softWrap = false)
                         } else {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Save ${state.exportFormat.name}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }

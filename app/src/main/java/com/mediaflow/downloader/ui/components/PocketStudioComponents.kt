@@ -562,8 +562,8 @@ fun WorkstationPanel(
 @Composable
 fun WorkstationSectionHeader(
     title: String,
-    eyebrow: String? = null,
     modifier: Modifier = Modifier,
+    eyebrow: String? = null,
     trailing: @Composable (() -> Unit)? = null
 ) {
     Row(

@@ -75,6 +75,7 @@ fun FakeImageGenScreen(
 
     LaunchedEffect(initialPlatformKey) {
         when (initialPlatformKey) {
+            "GALLERY" -> { selectedPlatform = -1; onKeyConsumed() }
             "WA" -> { selectedPlatform = 0; onKeyConsumed() }
             "X" -> { selectedPlatform = 1; onKeyConsumed() }
             "NEWS" -> { selectedPlatform = 2; onKeyConsumed() }

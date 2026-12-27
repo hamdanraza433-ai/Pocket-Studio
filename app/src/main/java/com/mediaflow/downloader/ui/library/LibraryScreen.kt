@@ -100,6 +100,7 @@ import com.mediaflow.downloader.theme.ElectricCyan
 import com.mediaflow.downloader.theme.MediaFrameDark
 import com.mediaflow.downloader.theme.RoyalBlue
 import com.mediaflow.downloader.theme.TabularTelemetryStyle
+import com.mediaflow.downloader.ui.components.DownloadItemCard
 import com.mediaflow.downloader.ui.components.PocketStudioBrandBar
 import com.mediaflow.downloader.ui.components.SpecReadoutCell
 import com.mediaflow.downloader.ui.components.StudioCircleIconButton
@@ -118,9 +119,9 @@ private sealed interface LibraryFeedEntry {
 
 @Composable
 fun LibraryScreen(
+    modifier: Modifier = Modifier,
     onNavigateToDownloader: () -> Unit = {},
     onNewDownloadClick: () -> Unit = onNavigateToDownloader,
-    modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -452,6 +453,16 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    items(activeDownloads, key = { "active_${it.id}" }) { activeItem ->
+                        DownloadItemCard(
+                            item = activeItem,
+                            liveProgress = activeProgress[activeItem.id],
+                            onOpenClick = onNavigateToDownloader,
+                            onShareClick = { shareMediaItem(context, activeItem) },
+                            onDeleteClick = { itemToDelete = activeItem },
+                            onCancelClick = { viewModel.cancelActiveDownload(activeItem.id) }
+                        )
+                    }
                     items(items, key = { it.id }) { item ->
                         val isFavorite = favoriteIds.contains(item.id)
                         LibraryListCard(

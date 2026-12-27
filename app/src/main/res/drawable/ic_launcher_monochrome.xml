@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Adaptive monochrome safe-zone Play-Prism mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,30 C34,26.69 37.65,24.67 40.46,26.41 L76.46,48.66 C79.13,50.31 79.13,54.19 76.46,55.84 L40.46,78.09 C37.65,79.83 34,77.81 34,74.5 Z" />
+</vector>

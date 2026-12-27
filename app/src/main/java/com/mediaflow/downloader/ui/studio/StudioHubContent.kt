@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -468,7 +469,7 @@ private fun StudioBannerShell(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(152.dp)
+            .heightIn(min = 152.dp)
             .shadow(
                 elevation = 10.dp,
                 shape = DesignTokens.radiusXl,
@@ -647,7 +648,7 @@ private fun StickerStudioBannerCard(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = 22.dp)
+                .padding(end = 28.dp)
         ) {
             // Yellow Sticker Bubble
             Surface(
@@ -752,7 +753,7 @@ private fun WhatsAppStudioBannerCard(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = 20.dp),
+                .padding(end = 28.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -760,7 +761,7 @@ private fun WhatsAppStudioBannerCard(onClick: () -> Unit) {
                 color = Color(0xFFEFEAE2),
                 border = BorderStroke(2.dp, Color.White),
                 modifier = Modifier
-                    .width(126.dp)
+                    .width(114.dp)
                     .height(114.dp)
                     .rotate(6f)
             ) {
@@ -861,7 +862,7 @@ private fun XStudioBannerCard(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = 20.dp),
+                .padding(end = 28.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -869,7 +870,7 @@ private fun XStudioBannerCard(onClick: () -> Unit) {
                 color = Color.White,
                 border = BorderStroke(1.5.dp, Color.White),
                 modifier = Modifier
-                    .width(128.dp)
+                    .width(114.dp)
                     .height(112.dp)
                     .rotate(-5f)
             ) {
@@ -968,7 +969,7 @@ private fun NewsStudioBannerCard(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = 20.dp),
+                .padding(end = 28.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -976,7 +977,7 @@ private fun NewsStudioBannerCard(onClick: () -> Unit) {
                 color = Color(0xFFF8FAFC),
                 border = BorderStroke(2.dp, Color.White),
                 modifier = Modifier
-                    .width(128.dp)
+                    .width(114.dp)
                     .height(102.dp)
                     .rotate(5f)
             ) {
@@ -1059,7 +1060,7 @@ private fun SocialStudioBannerCard(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = 20.dp),
+                .padding(end = 28.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(

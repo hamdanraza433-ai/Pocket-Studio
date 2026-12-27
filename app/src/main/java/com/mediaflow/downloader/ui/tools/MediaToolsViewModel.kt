@@ -46,6 +46,10 @@ class MediaToolsViewModel(application: Application) : AndroidViewModel(applicati
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val libraryCount: StateFlow<Int> = repository.downloadsFlow
+        .map { list -> list.count { it.status == DownloadStatus.COMPLETED } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
     // ==================== VIDEO TO AUDIO STATE ====================
     private val _audioVideoUri = MutableStateFlow<Uri?>(null)
     val audioVideoUri: StateFlow<Uri?> = _audioVideoUri.asStateFlow()

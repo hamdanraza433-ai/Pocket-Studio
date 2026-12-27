@@ -232,6 +232,7 @@ fun SocialToolsScreen(
                         enabled = exportState !is SocialExportState.Exporting,
                         shape = DesignTokens.radiusSm,
                         colors = ButtonDefaults.buttonColors(containerColor = SocialBrandRose),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)
                     ) {
                         if (exportState is SocialExportState.Exporting) {
@@ -239,7 +240,13 @@ fun SocialToolsScreen(
                         } else {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Save ${state.exportFormat.name}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }

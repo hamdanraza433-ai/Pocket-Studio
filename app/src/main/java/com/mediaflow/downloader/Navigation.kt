@@ -88,7 +88,7 @@ fun MainNavigation(
     var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var showDownloadManager by rememberSaveable { mutableStateOf(false) }
     var selectedToolsTab by rememberSaveable { mutableIntStateOf(-1) }
-    var selectedStudioTab by rememberSaveable { mutableIntStateOf(4) }
+    var selectedStudioTab by rememberSaveable { mutableIntStateOf(-1) }
     var selectedToolHint by rememberSaveable { mutableStateOf<String?>(null) }
 
     val activeProgress by homeViewModel.activeProgress.collectAsState()
@@ -141,7 +141,7 @@ fun MainNavigation(
 
                             if (isStudio) {
                                 // Signature elevated Studio center pill matching reference screens
-                                val studioPillElevated = selected || currentTab == AppTab.HOME
+                                val studioPillElevated = selected || (!showDownloadManager && currentTab == AppTab.HOME)
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -152,6 +152,7 @@ fun MainNavigation(
                                             onClick = {
                                                 showDownloadManager = false
                                                 selectedToolHint = null
+                                                selectedStudioTab = -1
                                                 currentTab = AppTab.STUDIO
                                             }
                                         ),

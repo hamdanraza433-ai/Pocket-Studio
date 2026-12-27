@@ -62,11 +62,11 @@ fun DownloadItemCard(
     onShareClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onCancelClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onRetryClick: (() -> Unit)? = null,
     onPauseClick: (() -> Unit)? = null,
     onResumeClick: (() -> Unit)? = null,
-    onOpenFolderClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onOpenFolderClick: (() -> Unit)? = null
 ) {
     val isActivelyDownloading = liveProgress != null && !liveProgress.isComplete
     val currentProgress = if (isActivelyDownloading) liveProgress.fraction else item.progressFraction

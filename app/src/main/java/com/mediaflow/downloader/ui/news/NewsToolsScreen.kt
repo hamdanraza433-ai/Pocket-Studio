@@ -266,16 +266,23 @@ fun NewsToolsScreen(
                         enabled = exportState !is NewsExportState.Exporting,
                         shape = DesignTokens.radiusSm,
                         colors = ButtonDefaults.buttonColors(containerColor = NewsBrandCrimson),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier.weight(1f).height(DesignTokens.controlHeight)
                     ) {
                         if (exportState is NewsExportState.Exporting) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Rendering...", fontSize = 12.sp)
+                            Text("Rendering...", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         } else {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save ${state.exportFormat.name}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Save ${state.exportFormat.name}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }

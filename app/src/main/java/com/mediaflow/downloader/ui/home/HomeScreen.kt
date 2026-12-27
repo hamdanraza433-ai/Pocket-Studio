@@ -143,11 +143,11 @@ private data class HomeSearchHit(
 @Composable
 fun HomeScreen(
     onNavigateToDownloader: () -> Unit,
+    onNavigateToLibrary: () -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateToTools: (Int) -> Unit = {},
     onLaunchSpecificTool: (Int, String?) -> Unit = { tab, _ -> onNavigateToTools(tab) },
-    onNavigateToLibrary: () -> Unit,
     onNavigateToSettings: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -804,7 +804,7 @@ fun HomeScreen(
         ) {
             TrendingHighlightCard(
                 modifier = Modifier.weight(1f),
-                onClick = { onNavigateToTools(4) }
+                onClick = { onNavigateToTools(5) }
             )
             ShortsHighlightCard(
                 modifier = Modifier.weight(1f),
@@ -918,7 +918,7 @@ fun HomeScreen(
                 icon = Icons.Default.PhoneIphone,
                 label = "Mockup",
                 gradientColors = listOf(StudioIndigo, StudioViolet),
-                onClick = { onLaunchSpecificTool(4, null) },
+                onClick = { onLaunchSpecificTool(4, "GALLERY") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -1037,7 +1037,7 @@ private fun TrendingHighlightCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(9.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
@@ -1066,7 +1066,7 @@ private fun TrendingHighlightCard(
                 Text(
                     text = "Hot templates",
                     color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1118,7 +1118,7 @@ private fun ShortsHighlightCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(9.dp),
             verticalArrangement = Arrangement.Bottom
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1140,7 +1140,7 @@ private fun ShortsHighlightCard(
             Text(
                 text = "Vertical videos",
                 color = Color.White.copy(alpha = 0.85f),
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1201,7 +1201,7 @@ private fun ReelsHighlightCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(9.dp),
             verticalArrangement = Arrangement.Bottom
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1223,7 +1223,7 @@ private fun ReelsHighlightCard(
             Text(
                 text = "For creators",
                 color = Color.White.copy(alpha = 0.85f),
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
